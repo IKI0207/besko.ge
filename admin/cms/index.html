@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BESKO CMS — სამშენებლო პროექტების მართვა</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="../config.js"></script>
+<script src="boq-parser.js"></script>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#16202b;--mute:#5d6b7a;--line:#d8dee5;--accent:#e2761b;--navy:#14304f;--ok:#1b7a43;--warn:#a15c00;--bad:#b3261e;--info:#1f5fa8}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151c;--card:#18212b;--ink:#e8edf2;--mute:#9aa8b6;--line:#2c3947;--navy:#0b1a2b;--ok:#5fd08f;--warn:#f0b35a;--bad:#ff8a80;--info:#8ab9f1}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sans Georgian",system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:17px}header .sp{flex:1}header a,header button{color:#fff;background:transparent;border:1px solid #ffffff55;border-radius:8px;padding:6px 10px;font:inherit;text-decoration:none;cursor:pointer}
+nav{display:flex;gap:6px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:0;z-index:5}
+nav button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+main{padding:14px;max-width:1280px;margin:0 auto}
+h2{font-size:18px;margin:4px 0 12px}h3{font-size:15px;margin:16px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:10px 12px}
+.kpi small{color:var(--mute);display:block}.kpi b{font-size:20px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}tr.click{cursor:pointer}tr.click:hover{background:var(--bg)}
+.mute{color:var(--mute)}.err{color:var(--bad)}.okc{color:var(--ok)}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.t-demo{color:var(--info)}.t-ok{color:var(--ok)}.t-warn{color:var(--warn)}.t-bad{color:var(--bad)}.t-mute{color:var(--mute)}
+input,select,textarea,button.b{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+button.b{cursor:pointer;background:var(--bg)}button.b.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}button.b:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}.row label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+.big input,.big select,.big textarea,.big button.b{font-size:17px;padding:13px 12px;width:100%}.big label{width:100%}
+.item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;font:inherit;color:var(--ink);cursor:pointer}
+.item small{color:var(--mute);display:block}
+#sync{padding:8px 12px;border-radius:8px;border:1px solid var(--line);margin-bottom:10px;font-weight:600}
+ul.w{margin:6px 0;padding-left:20px}input.tar{width:90px;padding:5px 6px;text-align:right}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header><b>BESKO CMS</b><span class="mute" style="color:#c9d6e3">ვერსია 0.1.0</span><span class="sp"></span><span id="who"></span><a href="../">მოდულები</a><button id="logout">გასვლა</button></header>
+<nav id="nav"></nav>
+<main id="main"><div class="card">იტვირთება…</div></main>
+<script>
+'use strict';
+const cfg = window.BESKO_CONFIG || {}, $ = id => document.getElementById(id), main = $('main');
+let sb, me, role, projects = [], tab = '', curProject = null, timer = null;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NA = '<span class="mute">მონაცემი არ არის</span>';
+const num = (v, d = 2) => v === null || v === undefined || v === '' ? NA : Number(v).toLocaleString('ka-GE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const qty = v => v === null || v === undefined ? NA : Number(v).toLocaleString('ka-GE', { maximumFractionDigits: 4 });
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tbilisi' });
+const STATUS = { draft: ['მონახაზი', 't-mute'], submitted: ['წარდგენილი, დასამტკიცებელი', 't-warn'], returned: ['დაბრუნებული შესასწორებლად', 't-bad'], approved: ['დამტკიცებული', 't-ok'], cancelled: ['გაუქმებული', 't-mute'] };
+const stag = s => `<span class="tag ${(STATUS[s] || ['', 't-mute'])[1]}">${esc((STATUS[s] || [s])[0])}</span>`;
+const demoTag = p => p.is_demo ? ' <span class="tag t-demo">DEMO</span>' : '';
+const showDemo = () => localStorage.getItem('cms_show_demo') !== '0';
+const vis = () => projects.filter(p => showDemo() || !p.is_demo);
+function fail(e) { const m = (e && (e.message || e.error_description)) || String(e); alert('შეცდომა: ' + m); }
+async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; }
+async function q(builder) { const { data, error } = await builder; if (error) throw error; return data; }
+
+const TABS = {
+  director: [['home', 'მთავარი'], ['projects', 'პროექტები'], ['approve', 'დასამტკიცებელი'], ['journal', 'ყოველდღიური ჟურნალი'], ['report', 'დღის ანგარიში'], ['users', 'მომხმარებლები']],
+  foreman: [['journal', 'ყოველდღიური ჟურნალი'], ['report', 'დღის ანგარიში']]
+};
+function nav() {
+  $('nav').innerHTML = TABS[role].map(t => `<button data-t="${t[0]}" class="${t[0] === tab ? 'on' : ''}">${t[1]}</button>`).join('');
+  $('nav').querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.t));
+}
+async function go(t, arg) {
+  tab = t; clearInterval(timer); nav(); main.innerHTML = '<div class="card">იტვირთება…</div>';
+  try { await VIEWS[t](arg); } catch (e) { main.innerHTML = `<div class="card err">ვერ ჩაიტვირთა: ${esc(e.message || e)}</div>`; }
+}
+async function loadProjects() { projects = await q(sb.from('cms_projects').select('*').order('code')); }
+const projOptions = sel => vis().map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.code)} — ${esc(p.name)}${p.is_demo ? ' (DEMO)' : ''}</option>`).join('');
+
+const VIEWS = {
+  // ---------- დირექტორის მთავარი გვერდი ----------
+  async home() {
+    await loadProjects();
+    const ps = vis(), t = today();
+    const [details, ent] = await Promise.all([Promise.all(ps.map(p => rpc('cms_project_detail', { p_project: p.id }))), q(sb.from('cms_entries').select('project_id,status').eq('work_date', t).neq('status', 'cancelled'))]);
+    const reported = new Set(ent.map(e => e.project_id));
+    let contract = 0, done = 0, pend = 0, withBoq = 0;
+    details.forEach(d => { if (d.items.length) { withBoq++; contract += +d.contract_total; done += +d.value_done; } pend += +d.pending_entries; });
+    main.innerHTML = `<div class="row noprint"><h2 style="margin:0;flex:1">დღევანდელი მდგომარეობა · ${t}</h2>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="demo" ${showDemo() ? 'checked' : ''}> DEMO პროექტების ჩვენება</label>
+      <button class="b" id="ref">განახლება</button></div>
+    <div class="kpis">
+      <div class="kpi"><small>პროექტები</small><b>${ps.length}</b><small>ხარჯთაღრიცხვით: ${withBoq}</small></div>
+      <div class="kpi"><small>ხელშეკრულებების ჯამი, ₾</small><b>${withBoq ? num(contract) : '—'}</b></div>
+      <div class="kpi"><small>დამტკიცებული შესრულება, ₾</small><b>${withBoq ? num(done) : '—'}</b><small>${contract > 0 ? num(done / contract * 100) + '% ხელშეკრულებების ჯამიდან' : ''}</small></div>
+      <div class="kpi"><small>დასამტკიცებელი ჩანაწერები</small><b>${pend}</b></div>
+      <div class="kpi"><small>დღეს ანგარიში წარადგინა</small><b>${ps.filter(p => reported.has(p.id)).length} / ${ps.length}</b><small>ობიექტმა</small></div>
+    </div>
+    <div class="card"><div class="tw"><table><thead><tr><th>ობიექტი</th><th class="n">ხელშეკრულება, ₾</th><th class="n">შესრულება, ₾</th><th class="n">ღირებულებით შეწონილი შესრულება</th><th class="n">შრომა ხარჯთაღრიცხვით, ₾</th><th class="n">ბრიგადის დარიცხვა, ₾</th><th class="n">სხვაობა, ₾</th><th class="n">დასამტკიცებელი</th><th>დღევანდელი ანგარიში</th></tr></thead><tbody>
+      ${ps.map((p, i) => { const d = details[i], has = d.items.length > 0; return `<tr class="click" data-p="${p.id}"><td><b>${esc(p.code)}</b>${demoTag(p)}<br>${esc(p.name)}</td>
+        ${has ? `<td class="n">${num(d.contract_total)}</td><td class="n">${num(d.value_done)}</td><td class="n">${d.weighted_progress === null ? NA : num(d.weighted_progress) + '%'}</td><td class="n">${num(d.labor_done)}</td><td class="n">${num(d.brigade_done)}</td><td class="n">${num(d.labor_done - d.brigade_done)}</td>`
+          : `<td colspan="6" class="mute">ხარჯთაღრიცხვა შეტანილი არ არის</td>`}
+        <td class="n">${d.pending_entries}</td><td>${reported.has(p.id) ? '<span class="tag t-ok">წარდგენილია</span>' : '<span class="tag t-warn">არ არის წარდგენილი</span>'}${d.last_entry_date ? `<br><small class="mute">ბოლო ჩანაწერი: ${d.last_entry_date}</small>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="mute">პროექტი არ არის</td></tr>'}
+    </tbody></table></div>
+    <p class="mute">შესრულებაში ითვლება მხოლოდ შიგნით დამტკიცებული ჩანაწერები. „არ არის წარდგენილი“ ნიშნავს, რომ დღეს ჩანაწერი არ შემოსულა, და არა ნულოვან შესრულებას. სხვაობა არის ხარჯთაღრიცხვის სახელფასო რესურსსა და ბრიგადის დარიცხვას შორის ერთსა და იმავე მოცულობაზე, ხიმინჯის ბეტონის გარეშე. პროექტის მოგება და მარჟა უცნობია: ფაქტობრივი ხარჯები ამ ვერსიაში არ აღირიცხება.</p>
+    <p class="mute">ბოლო განახლება: ${new Date().toLocaleTimeString('ka-GE', { timeZone: 'Asia/Tbilisi' })} (თბილისის დრო). გვერდი თავისით ახლდება წუთში ერთხელ.</p></div>`;
+    $('demo').onchange = e => { localStorage.setItem('cms_show_demo', e.target.checked ? '1' : '0'); go('home'); };
+    $('ref').onclick = () => go('home');
+    main.querySelectorAll('tr.click').forEach(r => r.onclick = () => go('projects', r.dataset.p));
+    timer = setInterval(() => { if (tab === 'home' && document.visibilityState === 'visible') VIEWS.home().catch(() => {}); }, 60000);
+  },
+
+  // ---------- პროექტები, ხარჯთაღრიცხვა, ტარიფები ----------
+  async projects(pid) {
+    await loadProjects();
+    if (pid) return VIEWS.project(pid);
+    main.innerHTML = `<h2>პროექტები</h2><div class="card"><div class="tw"><table><thead><tr><th>კოდი</th><th>დასახელება</th><th>დამკვეთი</th><th>ხელშეკრულება</th><th>ვადა</th><th>სტატუსი</th></tr></thead><tbody>
+      ${projects.map(p => `<tr class="click" data-p="${p.id}"><td><b>${esc(p.code)}</b>${demoTag(p)}</td><td>${esc(p.name)}</td><td>${esc(p.client) || NA}</td><td>${esc(p.contract_no) || NA}</td><td>${p.start_date || '—'} – ${p.end_date || '—'}</td><td>${esc(p.status)}</td></tr>`).join('')}
+      </tbody></table></div></div>
+      <div class="card"><h3 style="margin-top:0">ახალი პროექტი</h3><form id="np"><div class="row">
+        <label>კოდი<input name="code" required maxlength="30"></label><label style="flex:1;min-width:240px">დასახელება<input name="name" required></label>
+        <label>დამკვეთი<input name="client"></label><label>ხელშეკრულების ნომერი<input name="contract"></label>
+        <label>დაწყება<input name="start" type="date"></label><label>დასრულება<input name="end" type="date"></label>
+        <label style="flex-direction:row;align-items:center;gap:6px"><input name="demo" type="checkbox"> DEMO</label>
+        <button class="b p">შექმნა</button></div></form></div>`;
+    main.querySelectorAll('tr.click').forEach(r => r.onclick = () => go('projects', r.dataset.p));
+    $('np').onsubmit = async e => { e.preventDefault(); const f = e.target; try {
+      const id = await rpc('cms_create_project', { p_code: f.code.value, p_name: f.name.value, p_client: f.client.value || null, p_contract_no: f.contract.value || null, p_start: f.start.value || null, p_end: f.end.value || null, p_is_demo: f.demo.checked });
+      go('projects', id); } catch (x) { fail(x); } };
+  },
+  async project(pid) {
+    const p = projects.find(x => x.id === pid); if (!p) throw new Error('პროექტი ვერ მოიძებნა');
+    const [d, imps, mem] = await Promise.all([rpc('cms_project_detail', { p_project: pid }), q(sb.from('cms_boq_imports').select('*').eq('project_id', pid)), q(sb.from('cms_members').select('user_id').eq('project_id', pid))]);
+    const users = mem.length ? await q(sb.from('cms_users').select('user_id,email,full_name').in('user_id', mem.map(m => m.user_id))) : [];
+    let h = `<div class="row"><button class="b" id="back">← პროექტები</button><h2 style="margin:0">${esc(p.code)} — ${esc(p.name)}${demoTag(p)}</h2></div>`;
+    if (!d.items.length) h += `<div class="card"><h3 style="margin-top:0">ხარჯთაღრიცხვის შეტანა Excel-იდან</h3><p class="mute">მიიღება XLSX და XLS. მაკროები არ სრულდება. შეტანამდე ნახავთ წინასწარ ხედს, შეცდომებს და ჯამების შედარებას.</p><input type="file" id="file" accept=".xlsx,.xls"><div id="imp"></div></div>`;
+    else {
+      const im = imps[0];
+      h += `<div class="kpis"><div class="kpi"><small>ხელშეკრულების ჯამი, ₾</small><b>${num(d.contract_total)}</b><small>${d.items.length} პოზიცია</small></div>
+        <div class="kpi"><small>დამტკიცებული შესრულება, ₾</small><b>${num(d.value_done)}</b><small>ღირებულებით შეწონილი: ${d.weighted_progress === null ? '—' : num(d.weighted_progress) + '%'}</small></div>
+        <div class="kpi"><small>ბეტონის ბრიგადის შერჩევა</small><b>${d.brigade_selection_count} პოზიცია</b><small>ხიმინჯის ბეტონის გარეშე</small></div>
+        <div class="kpi"><small>შრომა ხარჯთაღრიცხვით / ბრიგადის გეგმა, ₾</small><b>${num(d.brigade_plan_labor)} / ${num(d.brigade_plan_pay)}</b><small>სხვაობა: ${num(d.brigade_plan_labor - d.brigade_plan_pay)}${+d.missing_tariff ? ` · ტარიფი აკლია ${d.missing_tariff} პოზიციას, ისინი გეგმაში არ ითვლება` : ''}</small></div>
+        <div class="kpi"><small>შესრულებული ნაწილი: შრომა / ბრიგადა, ₾</small><b>${num(d.labor_done)} / ${num(d.brigade_done)}</b><small>სხვაობა: ${num(d.labor_done - d.brigade_done)} · ${qty(d.manhours)} კაცსაათი</small></div></div>
+      <div class="card"><p class="mute" style="margin-top:0">წყარო: ${esc(im ? im.file_name : '')}, ვერსია ${im ? im.version : ''}, შეტანილია ${im ? new Date(im.imported_at).toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' }) : ''}. პოზიციების ჯამი ${num(d.contract_total)} ₾, ფაილის ჯამი ${im && im.file_total !== null ? num(im.file_total) + ' ₾' : 'უცნობია'}.</p>
+      <div class="tw"><table><thead><tr><th>№</th><th>სამუშაო</th><th>ერთეული</th><th class="n">რაოდენობა</th><th class="n">ფასი</th><th class="n">თანხა</th><th class="n">დამტკიცებული</th><th class="n">დასამტკიცებელი</th><th class="n">ნაშთი</th><th class="n">შესრულება</th><th class="n">კაცსაათი ერთეულზე</th><th class="n">შრომა ერთეულზე</th><th class="n">ბრიგადის ტარიფი</th><th>ჯგუფი</th></tr></thead><tbody>
+      ${d.items.map(i => `<tr title="${esc(i.source_sheet)}, სტრიქონი ${i.source_row}"><td>${esc(i.source_no)}</td><td>${i.section ? `<small class="mute">${esc(i.section)}</small><br>` : ''}${esc(i.name)}</td><td>${esc(i.unit)}</td><td class="n">${qty(i.qty)}</td><td class="n">${num(i.unit_price)}</td><td class="n">${num(i.amount)}</td>
+        <td class="n">${qty(i.done)}</td><td class="n">${+i.pending ? `<span class="tag t-warn">${qty(i.pending)}</span>` : '0'}</td><td class="n">${qty(i.remaining)}</td><td class="n">${i.progress === null ? NA : num(i.progress) + '%'}</td><td class="n">${i.manhours_per_unit === null ? '—' : num(i.manhours_per_unit)}</td><td class="n">${num(i.labor_unit)}</td>
+        <td class="n"><input class="tar" inputmode="decimal" data-i="${i.id}" value="${i.brigade_rate ?? ''}" placeholder="არ არის"></td>
+        <td><select data-k="${i.id}"><option value="other" ${i.kind === 'other' ? 'selected' : ''}>ბრიგადის სამუშაო</option><option value="pile" ${i.kind === 'pile' ? 'selected' : ''}>ხიმინჯის ბეტონი</option></select></td></tr>`).join('')}
+      </tbody></table></div><p class="mute">ცარიელი ტარიფი ნიშნავს „ტარიფი არ არის“ და ნულად არ ითვლება. ტარიფი ინახება ველიდან გასვლისას.</p></div>`;
+    }
+    h += `<div class="card"><h3 style="margin-top:0">სამუშაოთა მწარმოებლები ამ ობიექტზე</h3>${users.map(u => `<div>${esc(u.full_name || '')} ${esc(u.email)}</div>`).join('') || '<div class="mute">მინიჭებული არ არის</div>'}
+      <div class="row" style="margin-top:8px"><label>რეგისტრირებული მომხმარებლის ფოსტა<input id="memail" type="email"></label><button class="b" id="madd">მინიჭება</button></div></div>`;
+    main.innerHTML = h;
+    $('back').onclick = () => go('projects');
+    $('madd').onclick = async () => { try { await rpc('cms_add_member', { p_project: pid, p_email: $('memail').value }); go('projects', pid); } catch (x) { fail(x); } };
+    if ($('file')) $('file').onchange = e => importWizard(pid, e.target.files[0]);
+    main.querySelectorAll('input.tar').forEach(inp => inp.onchange = async () => {
+      const s = inp.value.trim().replace(',', '.'), v = s === '' ? null : Number(s);
+      if (v !== null && !(v >= 0)) { alert('ტარიფი უნდა იყოს რიცხვი'); return; }
+      try { await rpc('cms_set_tariff', { p_item: inp.dataset.i, p_rate: v }); go('projects', pid); } catch (x) { fail(x); } });
+    main.querySelectorAll('select[data-k]').forEach(s => s.onchange = async () => { try { await rpc('cms_set_item_kind', { p_item: s.dataset.k, p_kind: s.value }); go('projects', pid); } catch (x) { fail(x); } });
+  },
+
+  // ---------- დამტკიცება ----------
+  async approve() {
+    await loadProjects();
+    const ent = await q(sb.from('cms_entries').select('*').in('status', ['submitted', 'approved']).order('created_at', { ascending: false }).limit(200));
+    const ids = [...new Set(ent.map(e => e.item_id))], items = ids.length ? await q(sb.from('cms_boq_items').select('id,source_no,name,unit').in('id', ids)) : [];
+    const im = Object.fromEntries(items.map(i => [i.id, i])), pm = Object.fromEntries(projects.map(p => [p.id, p]));
+    const row = e => { const i = im[e.item_id] || {}, p = pm[e.project_id] || {}; return `<tr><td>${e.work_date}</td><td>${esc(p.code)}${demoTag(p)}</td><td>${esc(i.source_no)} ${esc(i.name)}</td><td class="n">${qty(e.qty)} ${esc(i.unit)}</td><td class="n">${e.workers ?? '—'} × ${e.hours_each ?? '—'}</td><td>${esc(e.note)}</td><td>${stag(e.status)}</td>
+      <td class="noprint">${e.status === 'submitted' ? `<button class="b p" data-a="approved" data-id="${e.id}">დამტკიცება</button> <button class="b" data-a="returned" data-id="${e.id}">დაბრუნება</button>` : `<button class="b" data-c="${e.id}" data-q="${e.qty}">კორექტირება</button>`}</td></tr>`; };
+    const pend = ent.filter(e => e.status === 'submitted'), appr = ent.filter(e => e.status === 'approved').slice(0, 30);
+    const head = '<thead><tr><th>თარიღი</th><th>ობიექტი</th><th>სამუშაო</th><th class="n">მოცულობა</th><th class="n">მუშა × საათი</th><th>შენიშვნა</th><th>სტატუსი</th><th></th></tr></thead>';
+    main.innerHTML = `<h2>დასამტკიცებელი ჩანაწერები (${pend.length})</h2><div class="card"><div class="tw"><table>${head}<tbody>${pend.map(row).join('') || '<tr><td colspan="8" class="mute">დასამტკიცებელი ჩანაწერი არ არის</td></tr>'}</tbody></table></div></div>
+      <h3>ბოლოს დამტკიცებული</h3><div class="card"><div class="tw"><table>${head}<tbody>${appr.map(row).join('') || '<tr><td colspan="8" class="mute">ჩანაწერი არ არის</td></tr>'}</tbody></table></div><p class="mute">დამტკიცებული ჩანაწერის კორექტირება მოითხოვს მიზეზს. ძველი მნიშვნელობა, ავტორი და დრო ინახება ცვლილებების ჟურნალში.</p></div>`;
+    main.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+      let note = null; if (b.dataset.a === 'returned') { note = prompt('დაბრუნების მიზეზი:'); if (!note) return; }
+      try { await rpc('cms_decide_entry', { p_id: b.dataset.id, p_decision: b.dataset.a, p_note: note }); go('approve'); } catch (x) { fail(x); } });
+    main.querySelectorAll('button[data-c]').forEach(b => b.onclick = async () => {
+      const s = prompt('ახალი მოცულობა:', b.dataset.q); if (s === null) return; const v = Number(s.replace(',', '.')); if (!(v > 0)) { alert('მოცულობა უნდა იყოს დადებითი რიცხვი'); return; }
+      const reason = prompt('კორექტირების მიზეზი:'); if (!reason) return;
+      try { await rpc('cms_correct_entry', { p_id: b.dataset.c, p_qty: v, p_reason: reason }); go('approve'); } catch (x) { fail(x); } });
+  },
+
+  // ---------- სამუშაოთა მწარმოებლის ჟურნალი ----------
+  async journal() {
+    try { await loadProjects(); localStorage.setItem('cms_projects', JSON.stringify(projects)); } catch (e) { projects = JSON.parse(localStorage.getItem('cms_projects') || '[]'); }
+    const ps = vis(); curProject = ps.find(p => p.id === localStorage.getItem('cms_cur')) ? localStorage.getItem('cms_cur') : (ps[0] && ps[0].id);
+    main.innerHTML = `<div class="big" style="max-width:640px;margin:0 auto"><div id="sync"></div>
+      <label class="mute">ობიექტი<select id="psel">${projOptions(curProject)}</select></label>
+      <label class="mute" style="display:block;margin-top:8px">თარიღი<input type="date" id="jdate" value="${today()}" max="${today()}"></label>
+      <h3>შესრულების დამატება</h3><input id="search" placeholder="სამუშაოს ძებნა: ნომერი ან დასახელება"><div id="items" style="margin-top:8px"></div>
+      <h3>ამ დღის ჩანაწერები</h3><div id="mine"></div></div>`;
+    if (!ps.length) { $('items').innerHTML = '<div class="card">თქვენზე ობიექტი მინიჭებული არ არის. მიმართეთ დირექტორს.</div>'; return; }
+    $('psel').onchange = e => { curProject = e.target.value; localStorage.setItem('cms_cur', curProject); journalLoad(); };
+    $('jdate').onchange = journalMine; $('search').oninput = journalItems;
+    syncStatus(); journalLoad(); flush();
+  },
+
+  // ---------- დღის ანგარიში ----------
+  async report() {
+    await loadProjects();
+    main.innerHTML = `<h2>დღის ანგარიში</h2><div class="row noprint"><label>ობიექტი<select id="rp">${projOptions(curProject)}</select></label><label>თარიღი<input type="date" id="rd" value="${today()}"></label>
+      <button class="b p" id="rshow">ჩვენება</button><button class="b" id="rx" disabled>Excel ფაილის ჩამოტვირთვა</button><button class="b" id="rpr" disabled>ბეჭდვა ან PDF</button></div><div id="rout"></div>`;
+    let last = null;
+    $('rshow').onclick = async () => { try {
+      const p = projects.find(x => x.id === $('rp').value), r = await rpc('cms_daily_report', { p_project: p.id, p_date: $('rd').value }); last = { p, r };
+      const m = r.with_money, rows = r.rows;
+      $('rout').innerHTML = `<div class="card"><h3 style="margin-top:0">შპს „ბესკო“ — დღის ანგარიში${p.is_demo ? ' (DEMO)' : ''}</h3><p>${esc(p.code)} — ${esc(p.name)}<br>თარიღი: ${r.date} · მომზადებულია: ${new Date(r.generated_at).toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' })} (თბილისის დრო)</p>
+        <div class="tw"><table><thead><tr><th>№</th><th>სამუშაო</th><th class="n">მოცულობა</th><th>ერთეული</th><th class="n">მუშა</th><th class="n">საათი</th><th class="n">კაცსაათი</th>${m ? '<th class="n">შესრულება, ₾</th><th class="n">შრომა, ₾</th><th class="n">ბრიგადა, ₾</th>' : ''}<th>სტატუსი</th><th>შენიშვნა</th><th>ავტორი</th></tr></thead><tbody>
+        ${rows.map(x => `<tr><td>${esc(x.source_no)}</td><td>${esc(x.name)}</td><td class="n">${qty(x.qty)}</td><td>${esc(x.unit)}</td><td class="n">${x.workers ?? '—'}</td><td class="n">${x.hours_each ?? '—'}</td><td class="n">${x.manhours ?? '—'}</td>${m ? `<td class="n">${num(x.value)}</td><td class="n">${num(x.labor)}</td><td class="n">${num(x.brigade)}</td>` : ''}<td>${stag(x.status)}</td><td>${esc(x.note)}</td><td>${esc(x.author)}</td></tr>`).join('') || `<tr><td colspan="13" class="mute">ამ დღეს ანგარიში წარდგენილი არ არის</td></tr>`}
+        </tbody></table></div></div>`;
+      $('rx').disabled = $('rpr').disabled = !rows.length; } catch (x) { fail(x); } };
+    $('rpr').onclick = () => window.print();
+    $('rx').onclick = () => { const { p, r } = last, m = r.with_money;
+      const aoa = [['შპს „ბესკო“ — დღის ანგარიში' + (p.is_demo ? ' (DEMO)' : '')], [p.code + ' — ' + p.name], ['თარიღი', r.date, 'მომზადებულია', new Date(r.generated_at).toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' })], [],
+        ['№', 'სამუშაო', 'მოცულობა', 'ერთეული', 'მუშა', 'საათი', 'კაცსაათი'].concat(m ? ['შესრულება, ₾', 'შრომა ხარჯთაღრიცხვით, ₾', 'ბრიგადის დარიცხვა, ₾'] : [], ['სტატუსი', 'შენიშვნა', 'ავტორი'])];
+      const n = v => v === null || v === undefined ? null : Number(v);
+      r.rows.forEach(x => aoa.push([x.source_no, x.name, n(x.qty), x.unit, n(x.workers), n(x.hours_each), n(x.manhours)].concat(m ? [n(x.value), n(x.labor), n(x.brigade)] : [], [(STATUS[x.status] || [x.status])[0], x.note || '', x.author || ''])));
+      const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 8 }, { wch: 42 }, { wch: 11 }, { wch: 9 }, { wch: 7 }, { wch: 7 }, { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 26 }, { wch: 24 }, { wch: 24 }];
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'დღის ანგარიში'); XLSX.writeFile(wb, `BESKO_დღის_ანგარიში_${p.code}_${r.date}.xlsx`); };
+  },
+
+  // ---------- მომხმარებლები ----------
+  async users() {
+    const us = await q(sb.from('cms_users').select('*').order('email'));
+    const RN = { director: 'დირექტორი', foreman: 'სამუშაოთა მწარმოებელი' };
+    main.innerHTML = `<h2>მომხმარებლები</h2><div class="card"><div class="tw"><table><thead><tr><th>ფოსტა</th><th>სახელი</th><th>როლი</th></tr></thead><tbody>${us.map(u => `<tr><td>${esc(u.email)}</td><td>${esc(u.full_name)}</td><td>${RN[u.role]}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><h3 style="margin-top:0">წვდომის მიცემა</h3><form id="au"><div class="row"><label>ფოსტა<input name="email" type="email" required></label><label>სახელი და გვარი<input name="name"></label>
+      <label>როლი<select name="role"><option value="foreman">სამუშაოთა მწარმოებელი</option><option value="director">დირექტორი</option></select></label><button class="b p">შენახვა</button></div></form>
+      <p class="mute">ახალი მომხმარებელი პაროლს თავად აყენებს: besko.ge/admin გვერდზე წერს ამ ფოსტას და ახალ პაროლს და აჭერს „პირველად შევდივარ“. შემდეგ პროექტის გვერდზე მიანიჭეთ ობიექტი. სამუშაოთა მწარმოებელი ვერ ხედავს ფასებს, ტარიფებს, თანხებს და სხვა ობიექტებს.</p></div>`;
+    $('au').onsubmit = async e => { e.preventDefault(); const f = e.target; try { await rpc('cms_allow_user', { p_email: f.email.value, p_role: f.role.value, p_name: f.name.value || null }); go('users'); } catch (x) { fail(x); } };
+  }
+};
+
+// ---------- Excel იმპორტის ნაბიჯები ----------
+async function importWizard(pid, file) {
+  const box = $('imp'); if (!file) return; box.innerHTML = '<p>ფაილი იკითხება…</p>';
+  try {
+    const buf = await file.arrayBuffer();
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const wb = XLSX.read(buf, { type: 'array', cellFormula: true, sheetStubs: true, bookVBA: false }), an = BoqParser.analyze(wb), L = BoqParser.LABELS;
+    const guessW = an.sheets.find(s => s.map.qty !== undefined && s.map.name !== undefined) || an.sheets[0];
+    const guessR = an.sheets.find(s => s !== guessW && s.map.id !== undefined && (s.map.labor !== undefined || s.map.rate !== undefined));
+    const sheetSel = (id, sel, none) => `<select id="${id}">${none ? '<option value="">— არ გამოიყენება —</option>' : ''}${an.sheets.map(s => `<option ${sel && s.name === sel.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`;
+    box.innerHTML = `<p>ფაილი: <b>${esc(file.name)}</b> · ფურცლები: ${an.sheets.map(s => esc(s.name) + ' (' + s.rowCount + ' სტრიქონი)').join(', ')}</p>
+      <div class="row"><label>სამუშაოების ფურცელი${sheetSel('ws', guessW)}</label><label>რესურსების ფურცელი (შრომა და ტარიფი ნომრის მიხედვით)${sheetSel('rs', guessR, true)}</label></div>
+      <div id="maps"></div><button class="b p" id="prev">წინასწარი ხედი და შემოწმება</button><div id="pv"></div>`;
+    const maps = () => {
+      const w = an.sheets.find(s => s.name === $('ws').value), r = an.sheets.find(s => s.name === $('rs').value);
+      const sel = (sheet, pre, f) => `<label>${L[f]}<select data-m="${pre}${f}"><option value="">— არ არის —</option>${sheet.headers.filter(h => h.title).map(h => `<option value="${h.col}" ${sheet.map[f] === h.col ? 'selected' : ''}>${h.letter}: ${esc(h.title)}</option>`).join('')}</select></label>`;
+      $('maps').innerHTML = `<p class="mute">სვეტების დაკავშირება. სათაურების სტრიქონი: ${w.headerRow >= 0 ? w.headerRow + 1 : 'ვერ მოიძებნა'}</p><div class="row">${['id', 'name', 'qty', 'unit', 'price', 'amount', 'labor', 'rate'].map(f => sel(w, 'w', f)).join('')}</div>` +
+        (r ? `<p class="mute">რესურსების ფურცელი. სათაურების სტრიქონი: ${r.headerRow + 1}</p><div class="row">${['id', 'labor', 'rate'].map(f => sel(r, 'r', f)).join('')}</div>` : '');
+    };
+    $('ws').onchange = $('rs').onchange = maps; maps();
+    $('prev').onclick = () => {
+      const w = an.sheets.find(s => s.name === $('ws').value), r = an.sheets.find(s => s.name === $('rs').value), wm = {}, rm = {};
+      box.querySelectorAll('select[data-m]').forEach(s => { if (s.value !== '') (s.dataset.m[0] === 'w' ? wm : rm)[s.dataset.m.slice(1)] = +s.value; });
+      if (w.headerRow < 0) { $('pv').innerHTML = '<p class="err">ამ ფურცელზე სათაურების სტრიქონი ვერ მოიძებნა.</p>'; return; }
+      const out = BoqParser.build(wb, { workSheet: w.name, workMap: wm, workHeaderRow: w.headerRow, resSheet: r ? r.name : null, resMap: rm, resHeaderRow: r ? r.headerRow : -1 });
+      const okGo = !out.errors.length && out.items.length > 0;
+      $('pv').innerHTML = `<h3>წინასწარი ხედი</h3>
+        ${out.errors.length ? `<p class="err"><b>შეცდომები (${out.errors.length}). გამოსწორებამდე შეტანა შეუძლებელია:</b></p><ul class="w err">${out.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${out.warnings.length ? `<p><b>გაფრთხილებები (${out.warnings.length}):</b></p><ul class="w">${out.warnings.slice(0, 60).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        <p>სამუშაო: <b>${out.items.length}</b> · პოზიციების ჯამი: <b>${num(out.sumAmount)} ₾</b> · ფაილის ჯამი: <b>${out.fileTotal === null ? (out.fileTotalPending ? 'ფორმულა დაუთვლელია' : 'ვერ მოიძებნა') : num(out.fileTotal) + ' ₾'}</b>
+          ${out.totalMatches === true ? '<span class="tag t-ok">ჯამები ემთხვევა</span>' : out.totalMatches === false ? '<span class="tag t-bad">ჯამები არ ემთხვევა</span>' : '<span class="tag t-warn">შედარება შეუძლებელია</span>'}</p>
+        <div class="tw"><table><thead><tr><th>სტრიქონი</th><th>№</th><th>სამუშაო</th><th>ერთეული</th><th class="n">რაოდენობა</th><th class="n">ფასი</th><th class="n">თანხა</th><th class="n">შრომა ერთეულზე</th><th class="n">ბრიგადის ტარიფი</th></tr></thead><tbody>
+        ${out.items.slice(0, 200).map(i => `<tr><td>${i.source_row}</td><td>${esc(i.source_no)}</td><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td class="n">${qty(i.qty)}</td><td class="n">${num(i.unit_price)}</td><td class="n">${i.amount === null ? '<span class="tag t-warn">დაუთვლელია</span>' : num(i.amount)}</td><td class="n">${num(i.labor_unit)}</td><td class="n">${i.brigade_rate === null ? '<span class="mute">ტარიფი არ არის</span>' : num(i.brigade_rate)}</td></tr>`).join('')}
+        </tbody></table></div>${out.items.length > 200 ? `<p class="mute">ნაჩვენებია პირველი 200 სტრიქონი ${out.items.length}-დან.</p>` : ''}
+        <button class="b p" id="doimp" ${okGo ? '' : 'disabled'}>ვადასტურებ და შემაქვს სისტემაში</button>`;
+      if (okGo) $('doimp').onclick = async () => { $('doimp').disabled = true; try {
+        await rpc('cms_import_boq', { p_project: pid, p_file_name: file.name, p_file_hash: hash, p_sheets: [w.name].concat(r ? [r.name] : []), p_file_total: out.fileTotal, p_items: out.items });
+        go('projects', pid); } catch (x) { $('doimp').disabled = false; fail(x); } };
+    };
+  } catch (e) { box.innerHTML = `<p class="err">ფაილი ვერ წავიკითხე: ${esc(e.message || e)}</p>`; }
+}
+
+// ---------- ჟურნალი: სია, ფორმა, რიგი, სინქრონიზაცია ----------
+let jItems = [];
+const queue = () => JSON.parse(localStorage.getItem('cms_queue') || '[]'), setQueue = v => localStorage.setItem('cms_queue', JSON.stringify(v));
+function syncStatus(msg) {
+  const el = $('sync'); if (!el) return; const n = queue().filter(x => !x.error).length, bad = queue().filter(x => x.error);
+  el.innerHTML = (msg ? esc(msg) + ' · ' : '') + (!navigator.onLine ? '<span class="t-warn">ინტერნეტი არ არის.</span> ' : '') + (n ? `<span class="t-warn">გასაგზავნია: ${n} ჩანაწერი</span> <button class="b" id="fl" style="width:auto;padding:6px 10px;font-size:14px">გაგზავნა</button>` : '<span class="okc">ყველა ჩანაწერი გაგზავნილია</span>') +
+    bad.map(b => `<div class="err">ვერ გაიგზავნა (${esc(b.label)}): ${esc(b.error)} <button class="b" data-rm="${b.id}" style="width:auto;padding:4px 8px;font-size:13px">წაშლა რიგიდან</button></div>`).join('');
+  if ($('fl')) $('fl').onclick = flush;
+  el.querySelectorAll('button[data-rm]').forEach(b => b.onclick = () => { if (confirm('ჩანაწერი წაიშლება რიგიდან და სისტემაში არ შევა. გავაგრძელო?')) { setQueue(queue().filter(x => x.id !== b.dataset.rm)); syncStatus(); } });
+}
+let flushing = false;
+async function flush() {
+  if (flushing || !navigator.onLine) return syncStatus(); flushing = true;
+  for (const it of queue().filter(x => !x.error)) {
+    const { error } = await sb.rpc('cms_submit_entry', it.args);
+    if (!error) setQueue(queue().filter(x => x.id !== it.id));
+    else if (/fetch|network|Failed/i.test(error.message || '') && !error.code) break;
+    else setQueue(queue().map(x => x.id === it.id ? { ...x, error: error.message } : x));
+  }
+  flushing = false; syncStatus(); if (tab === 'journal') { journalLoad(); }
+}
+window.addEventListener('online', flush); window.addEventListener('offline', () => syncStatus());
+async function journalLoad() {
+  const key = 'cms_items_' + curProject;
+  try { jItems = await rpc('cms_items_for_entry', { p_project: curProject }); localStorage.setItem(key, JSON.stringify(jItems)); }
+  catch (e) { jItems = JSON.parse(localStorage.getItem(key) || '[]'); if (!jItems.length) $('items').innerHTML = `<div class="card err">სამუშაოების სია ვერ ჩაიტვირთა: ${esc(e.message || e)}</div>`; }
+  journalItems(); journalMine();
+}
+function journalItems() {
+  if (!$('items')) return; const s = $('search').value.trim().toLowerCase();
+  const list = jItems.filter(i => !s || (i.source_no + ' ' + i.name).toLowerCase().includes(s)).slice(0, 40);
+  $('items').innerHTML = list.map(i => `<button class="item" data-i="${i.id}"><b>${esc(i.source_no)}</b> ${esc(i.name)}<small>სულ ${qty(i.qty)} ${esc(i.unit)} · დამტკიცებული ${qty(i.approved)} · დასამტკიცებელი ${qty(i.pending)} · ნაშთი ${qty(i.qty - i.approved)}</small></button>`).join('')
+    || `<div class="card mute">${jItems.length ? 'ძებნით სამუშაო ვერ მოიძებნა' : 'ამ ობიექტზე ხარჯთაღრიცხვა ჯერ შეტანილი არ არის'}</div>`;
+  $('items').querySelectorAll('button.item').forEach(b => b.onclick = () => entryForm(jItems.find(i => i.id === b.dataset.i)));
+}
+function entryForm(i) {
+  const left = i.qty - i.approved - i.pending;
+  $('items').innerHTML = `<div class="card"><b>${esc(i.source_no)}</b> ${esc(i.name)}<br><small class="mute">ნაშთი დასამტკიცებლის გათვალისწინებით: ${qty(left)} ${esc(i.unit)}</small>
+    <label class="mute" style="display:block;margin-top:10px">შესრულებული მოცულობა, ${esc(i.unit)}<input id="eq" inputmode="decimal" autocomplete="off"></label>
+    <label class="mute" style="display:block;margin-top:8px">მუშების რაოდენობა<input id="ew" inputmode="numeric" autocomplete="off"></label>
+    <label class="mute" style="display:block;margin-top:8px">საათი თითოეულზე<input id="eh" inputmode="decimal" autocomplete="off"></label>
+    <label class="mute" style="display:block;margin-top:8px">შენიშვნა<textarea id="en" rows="2"></textarea></label>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="b" id="ec">უკან</button><button class="b p" id="es">ანგარიშის წარდგენა</button></div></div>`;
+  $('eq').focus(); $('ec').onclick = journalItems;
+  $('es').onclick = () => {
+    const n = id => { const s = $(id).value.trim().replace(',', '.'); return s === '' ? null : Number(s); }, v = n('eq'), w = n('ew'), h = n('eh');
+    if (!(v > 0)) { alert('ჩაწერეთ შესრულებული მოცულობა'); return; }
+    if ((w !== null && !(w >= 0 && Number.isInteger(w))) || (h !== null && !(h >= 0 && h <= 24))) { alert('შეამოწმეთ მუშების რაოდენობა და საათები'); return; }
+    if (w === null || h === null) { if (!confirm('მუშების რაოდენობა ან საათები შევსებული არ არის. წარვადგინო მათ გარეშე?')) return; }
+    if (v > left + 1e-9 && !confirm(`მოცულობა ${v} აღემატება ნაშთს ${left}. მაინც წარვადგინო?`)) return;
+    const id = crypto.randomUUID();
+    setQueue(queue().concat([{ id, label: i.source_no + ', ' + v + ' ' + i.unit, args: { p_id: id, p_project: curProject, p_item: i.id, p_date: $('jdate').value, p_qty: v, p_workers: w, p_hours: h, p_note: $('en').value || null } }]));
+    $('search').value = ''; journalItems(); syncStatus('ჩანაწერი შენახულია'); flush();
+  };
+}
+async function journalMine() {
+  if (!$('mine')) return; const d = $('jdate').value, qd = queue().filter(x => x.args.p_project === curProject && x.args.p_date === d);
+  let rows = []; try { rows = await q(sb.from('cms_entries').select('*').eq('project_id', curProject).eq('work_date', d).order('created_at')); } catch (e) { }
+  const im = Object.fromEntries(jItems.map(i => [i.id, i]));
+  $('mine').innerHTML = qd.map(x => `<div class="item"><b>${esc(x.label)}</b><small>${x.error ? '<span class="t-bad">ვერ გაიგზავნა</span>' : '<span class="t-warn">ელოდება გაგზავნას</span>'}</small></div>`).join('') +
+    rows.map(e => { const i = im[e.item_id] || {}; return `<div class="item"><b>${esc(i.source_no)}</b> ${esc(i.name)}<small>${qty(e.qty)} ${esc(i.unit)} · ${e.workers ?? '—'} მუშა × ${e.hours_each ?? '—'} საათი${e.note ? ' · ' + esc(e.note) : ''}</small>
+      <div style="margin-top:6px">${stag(e.status)}${e.decision_note && e.status === 'returned' ? ` <span class="err">${esc(e.decision_note)}</span>` : ''}
+      ${['submitted', 'returned'].includes(e.status) && e.created_by === me.id ? ` <button class="b" data-e="${e.id}" style="width:auto;padding:6px 10px;font-size:14px">შესწორება</button>` : ''}</div></div>`; }).join('')
+    || '<div class="card mute">ამ დღეს ჩანაწერი არ არის</div>';
+  $('mine').querySelectorAll('button[data-e]').forEach(b => b.onclick = async () => { const e = rows.find(x => x.id === b.dataset.e);
+    const s = prompt('შესწორებული მოცულობა:', e.qty); if (s === null) return; const v = Number(s.replace(',', '.')); if (!(v > 0)) { alert('მოცულობა უნდა იყოს დადებითი რიცხვი'); return; }
+    try { await rpc('cms_edit_entry', { p_id: e.id, p_qty: v, p_workers: e.workers, p_hours: e.hours_each, p_note: e.note }); journalLoad(); } catch (x) { fail(x); } });
+}
+
+// ---------- გაშვება ----------
+(async function init() {
+  if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) { main.innerHTML = '<div class="card err">config.js-ში მონაცემთა ბაზის მისამართი და გასაღები არ არის ჩაწერილი.</div>'; return; }
+  sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  const { data: { session } } = await sb.auth.getSession(); if (!session) { location.href = '../'; return; }
+  me = session.user; $('who').textContent = me.email;
+  $('logout').onclick = async () => { await sb.auth.signOut(); location.href = '../'; };
+  let u = null; try { u = await q(sb.from('cms_users').select('role,full_name').eq('user_id', me.id).maybeSingle()); localStorage.setItem('cms_role', u ? u.role : ''); } catch (e) { const r = localStorage.getItem('cms_role'); u = r ? { role: r } : null; }
+  if (!u) { main.innerHTML = '<div class="card">თქვენს ანგარიშს ამ სისტემაზე წვდომა არ აქვს. წვდომას ანიჭებს დირექტორი.</div>'; return; }
+  role = u.role; go(role === 'director' ? 'home' : 'journal');
+})();
+</script>
+</body>
+</html>
