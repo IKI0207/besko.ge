@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>BESKO ადმინ პანელი</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700&display=swap">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#12243a;--mute:#5d6875;--line:#d6dbe1;--accent:#a43d12;--navy:#12243a;--bad:#b3261e;--soft:#eaeef3}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8edf3;--mute:#9aa7b6;--line:#2a3a4d;--accent:#e0733f;--navy:#0a121c;--bad:#f2867f;--soft:#1d2b3c;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Georgian",system-ui,sans-serif;font-size:15px;line-height:1.45}
+header{background:var(--navy);color:#fff;padding:16px}header .in,main{max-width:980px;margin:0 auto}
+header .in{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+h1,h2{font-family:"Noto Serif Georgian",Georgia,serif;margin:0}h1{font-size:20px}h2{font-size:17px}
+main{padding:24px 16px 60px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.login{max-width:380px;margin:40px auto;display:flex;flex-direction:column;gap:12px}
+label{font-size:13px;color:var(--mute)}input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:9px 10px;width:100%}
+.btn{font:inherit;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer}.btn.sec{background:var(--soft);color:var(--ink);padding:6px 12px;font-size:13px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.mod{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:16px}
+.mod:hover{border-color:var(--accent)}.mod small{color:var(--mute)}.mod.off{border-left-color:var(--line);opacity:.7}
+.err{color:var(--bad);font-size:14px;min-height:1.2em}.mute{color:var(--mute);font-size:13px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in"><div><h1>BESKO · ადმინ პანელი</h1><span class="mute" style="color:#c5cfdb">ინჟინერია და მშენებლობა</span></div>
+<div id="userbox" hidden><span id="who" style="font-size:13px;color:#c5cfdb"></span> <button class="btn sec" id="logout" type="button">გასვლა</button></div></div></header>
+<main>
+  <form class="card login" id="login" hidden>
+    <h2>შესვლა</h2>
+    <div><label for="email">ელექტრონული ფოსტა</label><input id="email" type="email" autocomplete="username" required></div>
+    <div><label for="password">პაროლი</label><input id="password" type="password" autocomplete="current-password" required minlength="8"></div>
+    <button class="btn" type="submit" id="go">შესვლა</button>
+    <button class="btn sec" type="button" id="first">პირველად შევდივარ — პაროლის დაყენება</button>
+    <div class="err" id="err" role="alert"></div>
+    <div class="mute" id="info"></div>
+    <span class="mute">პირველად შესვლისას ჩაწერეთ თქვენი ფოსტა და ახალი პაროლი (არანაკლებ 8 სიმბოლო) და დააჭირეთ ქვედა ღილაკს. მოდულებზე წვდომა აქვს მხოლოდ იმ ფოსტას, რომელიც ადმინისტრატორმა დაამატა.</span>
+  </form>
+  <section id="panel" hidden>
+    <h2 style="margin-bottom:12px">მოდულები</h2>
+    <div class="mods">
+      <a class="mod" id="m-erp" href="#"><b>BESKO ERP</b><small>კომპანიის მართვის სისტემა: პროექტები, მასალები, ფინანსები</small><small id="erp-note"></small></a>
+      <a class="mod" id="m-vani" href="vani/"><b>ვანის ხიდები · ბეტონის სამუშაოები</b><small>დღის ჩანაწერი, შესრულება, ბრიგადასთან ანგარიშსწორება, ბეტონის მიწოდება</small><small id="vani-note"></small></a>
+    </div>
+  </section>
+  <div class="card" id="cfgwarn" hidden>config.js-ში Supabase-ის მისამართი და გასაღები არ არის ჩაწერილი. ჩაწერეთ ისინი და გვერდი განაახლეთ.</div>
+</main>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), cfg = window.BESKO_CONFIG || {};
+  if (!window.supabase || !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-PROJECT')) { $('cfgwarn').hidden = false; return; }
+  const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  async function show(session) {
+    $('login').hidden = !!session; $('panel').hidden = !session; $('userbox').hidden = !session;
+    if (!session) return;
+    $('who').textContent = session.user.email;
+    const erp = $('m-erp');
+    if (cfg.ERP_URL && /^https:\/\//.test(cfg.ERP_URL)) { erp.href = cfg.ERP_URL; erp.target = '_blank'; erp.rel = 'noopener'; $('erp-note').textContent = 'იხსნება ახალ ფანჯარაში'; }
+    else { erp.classList.add('off'); erp.removeAttribute('href'); $('erp-note').textContent = 'ბმული არ არის მითითებული config.js-ში (ERP_URL)'; }
+    const { data } = await sb.from('vani_roles').select('role').eq('user_id', session.user.id).maybeSingle();
+    const names = { admin: 'ადმინისტრატორი', manager: 'სამუშაოთა მწარმოებელი', viewer: 'მხოლოდ ნახვა' };
+    $('vani-note').textContent = data ? 'თქვენი როლი: ' + (names[data.role] || data.role) : 'თქვენს ანგარიშს ამ მოდულზე წვდომა არ აქვს';
+    if (!data) $('m-vani').classList.add('off');
+  }
+  const { data: { session } } = await sb.auth.getSession(); show(session);
+  $('login').addEventListener('submit', async e => {
+    e.preventDefault(); $('err').textContent = ''; $('go').disabled = true;
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+    $('go').disabled = false; $('password').value = '';
+    if (error) { $('err').textContent = 'შესვლა ვერ მოხერხდა. შეამოწმეთ ფოსტა და პაროლი.'; return; }
+    show(data.session);
+  });
+  $('first').addEventListener('click', async () => {
+    $('err').textContent = ''; $('info').textContent = '';
+    const email = $('email').value.trim(), password = $('password').value;
+    if (!email || password.length < 8) { $('err').textContent = 'ჩაწერეთ ფოსტა და პაროლი, არანაკლებ 8 სიმბოლო.'; return; }
+    $('first').disabled = true;
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+    $('first').disabled = false; $('password').value = '';
+    if (error) { $('err').textContent = 'ანგარიში ვერ შეიქმნა: ' + (error.status === 429 ? 'ძალიან ბევრი მცდელობა, სცადეთ რამდენიმე წუთში.' : 'შეამოწმეთ ფოსტა ან სცადეთ შესვლა.'); return; }
+    if (data.session) { show(data.session); return; }
+    $('info').textContent = 'ფოსტაზე გამოგეგზავნათ დადასტურების წერილი. დააჭირეთ მასში ბმულს; თუ ამის შემდეგ შეცდომის გვერდი გაიხსნა, ყურადღება არ მიაქციოთ. დაბრუნდით ამ გვერდზე და შედით ფოსტითა და პაროლით.';
+  });
+  $('logout').addEventListener('click', async () => { await sb.auth.signOut(); show(null); });
+})();
+</script>
+</body>
+</html>

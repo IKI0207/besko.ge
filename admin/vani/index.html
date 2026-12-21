@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ვანის ხიდების მართვა</title>
+<meta name="robots" content="noindex,nofollow">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@600;700&display=swap">
+<style>
+/* განლაგება: ზედა ზოლი + ჩანართები; შინაარსი ერთ სვეტად, ბარათები ბადეზე */
+:root{--bg:#f4f5f7;--card:#ffffff;--ink:#12243a;--mute:#5d6875;--line:#d6dbe1;--accent:#a43d12;--navy:#12243a;--good:#1f7a4d;--warn:#b7791f;--bad:#b3261e;--soft:#eaeef3;
+--body:"Noto Sans Georgian",system-ui,sans-serif;--disp:"Noto Serif Georgian",Georgia,serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1621;--card:#16212f;--ink:#e8edf3;--mute:#9aa7b6;--line:#2a3a4d;--accent:#e0733f;--navy:#0a121c;--good:#4cc38a;--warn:#e0b252;--bad:#f2867f;--soft:#1d2b3c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1621;--card:#16212f;--ink:#e8edf3;--mute:#9aa7b6;--line:#2a3a4d;--accent:#e0733f;--navy:#0a121c;--good:#4cc38a;--warn:#e0b252;--bad:#f2867f;--soft:#1d2b3c;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+h1,h2,h3{font-family:var(--disp);text-wrap:balance;margin:0}table{border-collapse:collapse;width:100%}.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:14px 16px 0}.top .in{max-width:1180px;margin:0 auto}
+.brand{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.brand h1{font-size:20px;color:#fff}.brand small{color:#c5cfdb}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--soft);color:var(--ink)}
+.pill.good{background:color-mix(in srgb,var(--good) 18%,var(--card));color:var(--good)}.pill.warn{background:color-mix(in srgb,var(--warn) 22%,var(--card));color:var(--warn)}.pill.bad{background:color-mix(in srgb,var(--bad) 18%,var(--card));color:var(--bad)}
+nav{display:flex;gap:2px;margin-top:12px;overflow-x:auto}nav a{color:#c5cfdb;text-decoration:none;padding:9px 14px;border-radius:8px 8px 0 0;white-space:nowrap;font-weight:500}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:17px;margin-bottom:10px}.hint{color:var(--mute);font-size:13px}
+.note{border-left:4px solid var(--warn);background:var(--card);padding:10px 14px;border-radius:6px;font-size:14px}
+.view{display:none;flex-direction:column;gap:18px}.view.on{display:flex}
+</style>
+<header class="top"><div class="in">
+  <div class="brand"><div><h1>ბესკო · ვანის ხიდების მართვა</h1><small>ბეტონის სამუშაოები ხუთ ობიექტზე</small></div><div class="row" style="gap:8px"><span class="pill" id="conn">მონაცემები იტვირთება</span><span id="who" style="color:#c5cfdb;font-size:13px"></span><a href="../" style="color:#fff;font-size:13px">ადმინ პანელი</a><button class="btn sec sm" id="refresh" type="button">განახლება</button><button class="btn sec sm" id="logout" type="button">გასვლა</button></div></div>
+  <nav id="nav">
+    <a href="#dashboard" data-v="dashboard">დაფა</a><a href="#journal" data-v="journal">დღის ჩანაწერი</a><a href="#progress" data-v="progress">შესრულება</a>
+    <a href="#pay" data-v="pay">ანგარიშსწორება</a><a href="#concrete" data-v="concrete">ბეტონის მიწოდება</a><a href="#params" data-v="params">პარამეტრები</a>
+  </nav>
+</div></header>
+<main>
+<div class="note" id="banner" hidden></div>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.tile span{color:var(--mute);font-size:13px}
+.objs{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.obj{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.obj.good{border-left-color:var(--good)}.obj.warn{border-left-color:var(--warn)}.obj.bad{border-left-color:var(--bad)}
+.obj h3{font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.bar{position:relative;height:12px;background:var(--soft);border-radius:6px;overflow:visible}.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:6px}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13.5px}.kv span{color:var(--mute)}
+.list td,.list th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.list th{font-size:12.5px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+</style>
+<section class="view" id="v-dashboard">
+  <div class="tiles" id="tiles"></div>
+  <div class="objs" id="objs"></div>
+  <div class="card"><h2>ბოლო ჩანაწერები</h2><div class="scroll"><table class="list" id="recent"></table></div></div>
+</section>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.f{display:flex;flex-direction:column;gap:4px}.f label{font-size:13px;color:var(--mute)}.f.wide{grid-column:1/-1}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%}textarea{min-height:60px;resize:vertical}
+input[type=checkbox]{width:18px;height:18px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer}.btn.sec{background:var(--soft);color:var(--ink)}.btn.sm{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lines input{max-width:110px}.over{color:var(--bad);font-weight:600}
+</style>
+<section class="view" id="v-journal">
+  <div class="card">
+    <h2>დღის ჩანაწერი</h2>
+    <p class="hint">აირჩიეთ ობიექტი და თარიღი. თუ ამ დღეზე ჩანაწერი უკვე არის, ის გაიხსნება და შეგიძლიათ შეასწოროთ. ერთი ობიექტი, ერთი დღე — ერთი ჩანაწერი.</p>
+    <form id="dayForm" class="form">
+      <div class="f"><label for="d-obj">ობიექტი</label><select id="d-obj"></select></div>
+      <div class="f"><label for="d-date">თარიღი</label><input type="date" id="d-date"></div>
+      <div class="f"><label for="d-crew">მუშახელი ობიექტზე, კაცი</label><input type="number" id="d-crew" min="0" step="1" inputmode="numeric"></div>
+      <div class="f"><label for="d-weather">ამინდი</label><select id="d-weather"><option>მზიანი</option><option>ღრუბლიანი</option><option>წვიმა</option><option>თოვლი ან ყინვა</option><option>ძლიერი ქარი</option></select></div>
+      <div class="f"><label for="d-water">მდინარის წყლის დონე</label><select id="d-water"><option>ნორმა</option><option>აწეული</option><option>საშიში</option></select></div>
+      <div class="f"><label for="d-down">მოცდენა, საათი</label><input type="number" id="d-down" min="0" step="0.5" inputmode="decimal"></div>
+      <div class="f"><label for="d-why">მოცდენის მიზეზი</label><select id="d-why"><option value="">არ ყოფილა</option><option>მასალა</option><option>ტექნიკა</option><option>ამინდი ან წყალი</option><option>სამუშაო ფრონტი</option><option>ბრიგადა</option></select></div>
+      <div class="f wide"><label>შესრულებული სამუშაო ამ დღეს</label><div class="scroll"><table class="list lines" id="lines"></table></div></div>
+      <div class="f wide"><label for="d-safety">შრომის უსაფრთხოება: ინსტრუქტაჟი, დარღვევა, ინციდენტი</label><textarea id="d-safety"></textarea></div>
+      <div class="f wide"><label for="d-note">შენიშვნა და გეგმა მომდევნო დღისთვის</label><textarea id="d-note"></textarea></div>
+      <div class="f wide row"><button class="btn" id="d-save" type="submit">ჩანაწერის შენახვა</button><span id="d-msg" class="hint"></span></div>
+    </form>
+  </div>
+  <div class="card"><h2>ჟურნალი</h2><div class="row" style="margin-bottom:8px"><label for="j-obj" class="hint">ობიექტი</label><select id="j-obj" style="max-width:240px"></select></div><div class="scroll"><table class="list" id="jlist"></table></div></div>
+</section>
+
+<section class="view" id="v-progress">
+  <div class="card"><h2>შესრულება სამუშაოს სახეების მიხედვით</h2><div class="row" style="margin-bottom:8px"><label for="p-obj" class="hint">ობიექტი</label><select id="p-obj" style="max-width:240px"></select></div>
+  <div class="scroll"><table class="list" id="ptable"></table></div>
+  <p class="hint">გეგმური პროცენტი ითვლება ობიექტის დაწყების თარიღიდან და ხელშეკრულების გრაფიკის კვირებიდან. დაწყების თარიღი იცვლება ჩანართში „პარამეტრები“.</p></div>
+</section>
+
+<section class="view" id="v-pay">
+  <div class="card"><h2>ბრიგადასთან ანგარიშსწორება</h2><div class="scroll"><table class="list" id="paytable"></table></div>
+  <p class="hint">დარიცხვა ხდება მხოლოდ მიღებულ მოცულობაზე, ხელშეკრულების ფასებით. თანხები ლარშია, ხელზე ასაღები.</p></div>
+  <div class="card" id="payFormCard"><h2>ავანსის ან გადახდის დამატება</h2>
+    <form id="payForm" class="form">
+      <div class="f"><label for="y-obj">ობიექტი</label><select id="y-obj"></select></div>
+      <div class="f"><label for="y-date">თარიღი</label><input type="date" id="y-date"></div>
+      <div class="f"><label for="y-kind">სახე</label><select id="y-kind"><option>გადახდა</option><option>ავანსი</option><option>გამოქვითვა ინვენტარზე</option><option>გამოქვითვა მასალაზე</option></select></div>
+      <div class="f"><label for="y-sum">თანხა, ლარი</label><input type="number" id="y-sum" min="0" step="0.01" inputmode="decimal"></div>
+      <div class="f wide"><label for="y-note">შენიშვნა (აქტის ნომერი)</label><input id="y-note"></div>
+      <div class="f wide row"><button class="btn" type="submit">დამატება</button><span id="y-msg" class="hint"></span></div>
+    </form></div>
+  <div class="card"><h2>გადახდების სია</h2><div class="scroll"><table class="list" id="paylist"></table></div></div>
+</section>
+
+<section class="view" id="v-concrete">
+  <div class="card"><h2>ბეტონის ხარჯი ობიექტების მიხედვით</h2><div class="scroll"><table class="list" id="ctable"></table></div>
+  <p class="hint">ხელშეკრულებით ბეტონის გადახარჯვა დასაშვებია 2 პროცენტამდე. მიწოდებული ითვლება ზედნადებებით, ჩასხმული — დღის ჩანაწერებით.</p></div>
+  <div class="card" id="cFormCard"><h2>ბეტონის მიწოდების დამატება</h2>
+    <form id="cForm" class="form">
+      <div class="f"><label for="c-obj">ობიექტი</label><select id="c-obj"></select></div>
+      <div class="f"><label for="c-date">თარიღი</label><input type="date" id="c-date"></div>
+      <div class="f"><label for="c-m3">მოცულობა, მ³</label><input type="number" id="c-m3" min="0" step="0.1" inputmode="decimal"></div>
+      <div class="f"><label for="c-cls">ბეტონის კლასი</label><input id="c-cls" value="B30 F200 W6"></div>
+      <div class="f"><label for="c-doc">ზედნადების ნომერი</label><input id="c-doc"></div>
+      <div class="f"><label for="c-cubes">საკონტროლო ნიმუშები, ცალი</label><input type="number" id="c-cubes" min="0" step="1" inputmode="numeric"></div>
+      <div class="f wide row"><button class="btn" type="submit">დამატება</button><span id="c-msg" class="hint"></span></div>
+    </form></div>
+  <div class="card"><h2>მიწოდებების სია</h2><div class="scroll"><table class="list" id="clist"></table></div></div>
+</section>
+
+<section class="view" id="v-params">
+  <div class="card"><h2>პარამეტრები</h2><p class="hint" id="pr-hint">პარამეტრებს ცვლის მხოლოდ მფლობელი ან რედაქტორი.</p>
+    <form id="prForm" class="form">
+      <div class="f wide"><label>ობიექტზე სამუშაოს დაწყების თარიღი</label><div class="form" id="pr-starts"></div></div>
+      <div class="f"><label for="pr-ret">დაკავება, პროცენტი</label><input type="number" id="pr-ret" min="0" max="50" step="0.5"></div>
+      <div class="f"><label for="pr-coef">კომპანიის ხარჯის კოეფიციენტი (ხელზე → გადასახადებით)</label><input type="number" id="pr-coef" min="1" max="2" step="0.0001"></div>
+      <div class="f wide"><label>ერთეულის ფასები სამუშაოს სახეების მიხედვით, ლარი (ხელზე)</label><div class="form" id="pr-prices"></div></div>
+      <div class="f wide row"><button class="btn" type="submit" id="pr-save">პარამეტრების შენახვა</button><span id="pr-msg" class="hint"></span></div>
+    </form></div>
+</section>
+</main>
+
+<script type="application/json" id="contract">[{"id":"kum1","short":"ყუმური №1","full":"სოფელი ყუმური, საავტომობილო ხიდი №1 მდინარე ყუმურზე","crew":5,"rows":[{"c":"ABUT","n":"ბურჯის საძირკველი და ტანი","u":"მ³","q":127.6,"p":90,"a":2,"b":6},{"c":"REGW","n":"სარეგულაციო კედელი (საძირკველი და ტანი)","u":"მ³","q":144.4,"p":100,"a":3,"b":9},{"c":"RIG","n":"რიგელი, საყრდენი ბალიშები და საბჯენები","u":"მ³","q":16.91,"p":150,"a":6,"b":8},{"c":"CAB","n":"საკარადე კედელი, გარეპირი","u":"მ³","q":4.53,"p":190,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":5.4,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":2.58,"p":150,"a":10,"b":11},{"c":"SLAB","n":"მალის ნაშენის მონოლითური ფილა","u":"მ³","q":6.34,"p":150,"a":10,"b":11},{"c":"BARR","n":"თვალამრიდი, ბოძკინტი, პარაპეტი","u":"მ³","q":4.56,"p":250,"a":11,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":3.58,"p":100,"a":12,"b":13}]},{"id":"dob","short":"დობირო","full":"სოფელი დობირო, საავტომობილო ხიდი","crew":5,"rows":[{"c":"ABUT","n":"ბურჯის საძირკველი და ტანი","u":"მ³","q":112.3,"p":90,"a":2,"b":6},{"c":"REGW","n":"სარეგულაციო კედელი (საძირკველი და ტანი)","u":"მ³","q":150,"p":100,"a":3,"b":9},{"c":"SEAT","n":"წამწისქვედი","u":"მ³","q":9,"p":120,"a":6,"b":7},{"c":"WING","n":"ფრთები","u":"მ³","q":19.6,"p":160,"a":6,"b":8},{"c":"CAB","n":"საკარადე კედელი, გარეპირი","u":"მ³","q":4.1,"p":190,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":6.4,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":2.07,"p":150,"a":10,"b":11},{"c":"SLAB","n":"მალის ნაშენის მონოლითური ფილა","u":"მ³","q":6.2,"p":150,"a":10,"b":11},{"c":"BARR","n":"თვალამრიდი, ბოძკინტი, პარაპეტი","u":"მ³","q":2.93,"p":250,"a":11,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":19.5,"p":100,"a":12,"b":13}]},{"id":"kum2","short":"ყუმური №2","full":"სოფელი ყუმური, საავტომობილო ხიდი №2","crew":7,"rows":[{"c":"ABUT","n":"ბურჯის საძირკველი და ტანი","u":"მ³","q":212.4,"p":90,"a":2,"b":6},{"c":"REGW","n":"სარეგულაციო კედელი (საძირკველი და ტანი)","u":"მ³","q":119.8,"p":100,"a":3,"b":9},{"c":"SEAT","n":"წამწისქვედი","u":"მ³","q":18.2,"p":120,"a":6,"b":7},{"c":"WING","n":"ფრთები","u":"მ³","q":36,"p":160,"a":6,"b":8},{"c":"RIG","n":"რიგელი, საყრდენი ბალიშები და საბჯენები","u":"მ³","q":0.8,"p":150,"a":6,"b":8},{"c":"CAB","n":"საკარადე კედელი, გარეპირი","u":"მ³","q":9.7,"p":190,"a":7,"b":8},{"c":"EMB","n":"ჩასატანებელი დეტალები","u":"კგ","q":157.0,"p":2.5,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":10.3,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":5.6,"p":150,"a":10,"b":11},{"c":"BARR","n":"თვალამრიდი, ბოძკინტი, პარაპეტი","u":"მ³","q":9.2,"p":250,"a":11,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":24.97,"p":100,"a":12,"b":13}]},{"id":"muq","short":"მუქედი","full":"სოფელი მუქედი, საავტომობილო ხიდი","crew":5,"rows":[{"c":"ABUT","n":"ბურჯის საძირკველი და ტანი","u":"მ³","q":112.3,"p":90,"a":2,"b":6},{"c":"REGW","n":"სარეგულაციო კედელი (საძირკველი და ტანი)","u":"მ³","q":150.0,"p":100,"a":3,"b":9},{"c":"SEAT","n":"წამწისქვედი","u":"მ³","q":9.0,"p":120,"a":6,"b":7},{"c":"WING","n":"ფრთები","u":"მ³","q":19.6,"p":160,"a":6,"b":8},{"c":"CAB","n":"საკარადე კედელი, გარეპირი","u":"მ³","q":4.1,"p":190,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":6.4,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":2.07,"p":150,"a":10,"b":11},{"c":"SLAB","n":"მალის ნაშენის მონოლითური ფილა","u":"მ³","q":6.2,"p":150,"a":10,"b":11},{"c":"BARR","n":"თვალამრიდი, ბოძკინტი, პარაპეტი","u":"მ³","q":2.93,"p":250,"a":11,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":19.5,"p":100,"a":12,"b":13}]},{"id":"tob","short":"ტობანიერი","full":"სოფელი ტობანიერი, საავტომობილო ხიდი","crew":5,"rows":[{"c":"LEAN","n":"მოსამზადებელი ბეტონი","u":"მ³","q":7.0,"p":45,"a":1,"b":2},{"c":"ROST","n":"როსტვერკი","u":"მ³","q":29.69,"p":100,"a":2,"b":4},{"c":"MIX","n":"სანაპირო ბურჯი: როსტვერკი, საკარადე კედელი, ფრთები, ბალიშები","u":"მ³","q":61.48,"p":140,"a":2,"b":6},{"c":"COL","n":"შუალედური ბურჯის დგარები","u":"მ³","q":12.43,"p":170,"a":5,"b":6},{"c":"RIG","n":"რიგელი, საყრდენი ბალიშები და საბჯენები","u":"მ³","q":19.1,"p":150,"a":6,"b":8},{"c":"EMB","n":"ჩასატანებელი დეტალები","u":"კგ","q":314.0,"p":2.5,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":13.2,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":14.0,"p":150,"a":10,"b":11},{"c":"SIDE","n":"ტროტუარის ფილა მალის ნაშენზე","u":"მ³","q":21.6,"p":190,"a":10,"b":12},{"c":"GSIDE","n":"ტროტუარი ბურჯის ფარგლებში (გრუნტზე)","u":"მ³","q":2.8,"p":95,"a":12,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":29.9,"p":100,"a":12,"b":13}]}]</script>
+<script type="module">
+const C = JSON.parse(document.getElementById('contract').textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, d = 0) => (Number(v) || 0).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}).replace(/,/g, ' ').replace('.', ',');
+const today = () => { const t = new Date(); return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const dmy = s => s ? s.split('-').reverse().join('.') : '';
+const OBJ = Object.fromEntries(C.map(o => [o.id, o]));
+const CATN = {}; C.forEach(o => o.rows.forEach(r => CATN[r.c] = r.n));
+const S = {days: [], pays: [], dels: [], set: {start: {}, prices: {}, ret: 5, coef: 1.3077}, canWrite: true, canEdit: false, loaded: {days: false, pays: false, dels: false}};
+let sb = null, draft = {};
+
+// ---------- გამოთვლები
+const price = r => Number(S.set.prices?.[r.c] ?? r.p);
+function stat(o) {
+  const done = {}, acc = {}; let last = '', crew = 0, down = 0;
+  for (const d of S.days) if (d.obj === o.id) {
+    if (d.date > last) { last = d.date; crew = d.crew || 0; }
+    down += Number(d.down) || 0;
+    for (const l of d.lines || []) { done[l.c] = (done[l.c] || 0) + (Number(l.q) || 0); if (l.ok) acc[l.c] = (acc[l.c] || 0) + (Number(l.q) || 0); }
+  }
+  const start = S.set.start?.[o.id]; let wk = 0;
+  if (start) wk = Math.max(0, (Date.parse(today()) - Date.parse(start)) / 6048e5);
+  let tot = 0, val = 0, accrued = 0, plan = 0, conc = 0, concDone = 0, over = false;
+  for (const r of o.rows) {
+    const p = price(r), q = r.q, dn = done[r.c] || 0; tot += q * p; val += Math.min(dn, q) * p; accrued += (acc[r.c] || 0) * p;
+    plan += q * p * Math.max(0, Math.min(1, (wk - (r.a - 1)) / (r.b - r.a + 1)));
+    if (r.u === 'მ³') { conc += q; concDone += dn; } if (dn > q + 0.001) over = true;
+  }
+  const paid = S.pays.filter(p => p.obj === o.id).reduce((a, p) => a + (Number(p.sum) || 0), 0);
+  const deliv = S.dels.filter(p => p.obj === o.id).reduce((a, p) => a + (Number(p.m3) || 0), 0);
+  const ret = accrued * (Number(S.set.ret) || 0) / 100;
+  return {done, acc, last, crew, down, tot, val, accrued, plan, conc, concDone, over, paid, deliv, ret, bal: accrued - ret - paid, pct: tot ? val / tot : 0, ppct: tot ? plan / tot : 0, start, wk};
+}
+function status(s) {
+  if (!s.start) return ['დაწყების თარიღი არ არის', ''];
+  if (s.pct >= 0.999) return ['დასრულებულია', 'good'];
+  const lag = s.ppct - s.pct;
+  if (lag > 0.15) return ['ჩამორჩება ' + fmt(lag * 100) + '%', 'bad'];
+  if (lag > 0.05) return ['ოდნავ ჩამორჩება', 'warn'];
+  return ['გრაფიკშია', 'good'];
+}
+
+// ---------- ხატვა
+function fillSelect(id, all) {
+  const el = $(id), v = el.value; el.textContent = '';
+  if (all) el.append(new Option('ყველა ობიექტი', ''));
+  C.forEach(o => el.append(new Option(o.short, o.id)));
+  if (v) el.value = v;
+}
+function renderDash() {
+  const st = C.map(o => [o, stat(o)]);
+  const sum = k => st.reduce((a, [, s]) => a + s[k], 0);
+  const T = [['შესრულება ღირებულებით', fmt(sum('tot') ? sum('val') / sum('tot') * 100 : 0) + '%'], ['ბეტონი ჩასხმული, მ³', fmt(sum('concDone'), 1) + ' / ' + fmt(sum('conc'), 0)],
+    ['ბრიგადას დაერიცხა, ლარი', fmt(sum('accrued'))], ['გადახდილია, ლარი', fmt(sum('paid'))], ['დარჩენილი გადასახდელი, ლარი', fmt(sum('bal'))], ['დაკავებულია, ლარი', fmt(sum('ret'))]];
+  if (S.canEdit) T.push(['კომპანიის ხარჯი დარიცხულზე, ლარი', fmt(sum('accrued') * (Number(S.set.coef) || 1))]);
+  $('tiles').innerHTML = T.map(([l, v]) => `<div class="tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  $('objs').innerHTML = st.map(([o, s]) => { const [txt, cls] = status(s);
+    return `<div class="obj ${cls}"><h3>${esc(o.short)}<span class="pill ${cls}">${esc(txt)}</span></h3>
+    <div class="bar" title="ფაქტი და გეგმა"><i style="width:${Math.min(100, s.pct * 100).toFixed(1)}%"></i>${s.start ? `<u style="left:${Math.min(100, s.ppct * 100).toFixed(1)}%"></u>` : ''}</div>
+    <div class="kv"><span>ფაქტი / გეგმა დღეისთვის</span><b class="num">${fmt(s.pct * 100)}% / ${s.start ? fmt(s.ppct * 100) + '%' : '—'}</b>
+    <span>ბეტონი, მ³</span><b class="num">${fmt(s.concDone, 1)} / ${fmt(s.conc, 1)}</b>
+    <span>კვირა გრაფიკით</span><b class="num">${s.start ? Math.min(13, Math.floor(s.wk) + 1) + ' / 13' : '—'}</b>
+    <span>ბოლო ჩანაწერი</span><b class="num">${s.last ? dmy(s.last) + ', ' + fmt(s.crew) + ' კაცი' : 'ჯერ არ არის'}</b>
+    <span>მოცდენა სულ, საათი</span><b class="num">${fmt(s.down, 1)}</b>
+    <span>დარჩენილი გადასახდელი, ლარი</span><b class="num">${fmt(s.bal)}</b></div>
+    ${s.over ? '<span class="pill bad">მოცულობა საპროექტოს აჭარბებს</span>' : ''}${s.conc && s.deliv > s.concDone * 1.02 + 0.5 && s.concDone > 0 ? '<span class="pill warn">ბეტონის გადახარჯვა 2%-ზე მეტია</span>' : ''}</div>`; }).join('');
+  const rec = [...S.days].sort((a, b) => (b.date + b.obj).localeCompare(a.date + a.obj)).slice(0, 8);
+  $('recent').innerHTML = '<tr><th>თარიღი</th><th>ობიექტი</th><th>სამუშაო</th><th class="num">კაცი</th><th>შენიშვნა</th></tr>' + (rec.length ? rec.map(dayRow).join('') : '<tr><td colspan="5" class="hint">ჩანაწერი ჯერ არ არის. დაამატეთ ჩანართში „დღის ჩანაწერი“.</td></tr>');
+}
+const linesText = d => (d.lines || []).filter(l => Number(l.q)).map(l => `${esc(CATN[l.c] || l.c)}: ${fmt(l.q, 2)}${l.ok ? '' : ' (მისაღებია)'}`).join('; ') || '—';
+const dayRow = d => `<tr><td>${esc(dmy(d.date))}</td><td>${esc(OBJ[d.obj]?.short || d.obj)}</td><td>${linesText(d)}</td><td class="num">${fmt(d.crew)}</td><td>${esc([d.why ? 'მოცდენა ' + fmt(d.down, 1) + ' სთ: ' + d.why : '', d.safety, d.note].filter(Boolean).join(' · '))}</td></tr>`;
+function renderJournal() {
+  const f = $('j-obj').value; const rows = S.days.filter(d => !f || d.obj === f).sort((a, b) => (b.date + b.obj).localeCompare(a.date + a.obj));
+  $('jlist').innerHTML = '<tr><th>თარიღი</th><th>ობიექტი</th><th>სამუშაო</th><th class="num">კაცი</th><th>შენიშვნა</th></tr>' + (rows.map(dayRow).join('') || '<tr><td colspan="5" class="hint">ჩანაწერი არ არის.</td></tr>');
+}
+function renderLines() {
+  const o = OBJ[$('d-obj').value]; if (!o) return; const s = stat(o), date = $('d-date').value;
+  const cur = S.days.find(d => d.obj === o.id && d.date === date);
+  $('lines').innerHTML = '<tr><th>სამუშაოს სახე</th><th class="num">საპროექტო</th><th class="num">აქამდე შესრულდა</th><th>დღეს შესრულდა</th><th>მიღებულია</th></tr>' + o.rows.map((r, i) => {
+    const mine = cur?.lines?.find(l => l.c === r.c); const before = (s.done[r.c] || 0) - (Number(mine?.q) || 0);
+    const dv = draft.lines?.[r.c]; const q = dv ? dv.q : (mine?.q ?? ''); const ok = dv ? dv.ok : (mine ? !!mine.ok : false);
+    return `<tr><td>${esc(r.n)}</td><td class="num">${fmt(r.q, r.u === 'კგ' ? 0 : 2)} ${esc(r.u)}</td><td class="num ${before > r.q + 0.001 ? 'over' : ''}">${fmt(before, r.u === 'კგ' ? 0 : 2)}</td>
+    <td><input type="number" min="0" step="0.01" inputmode="decimal" id="ln-q-${i}" data-c="${esc(r.c)}" value="${esc(q)}" aria-label="დღეს შესრულდა: ${esc(r.n)}"></td>
+    <td><input type="checkbox" id="ln-ok-${i}" data-c="${esc(r.c)}" ${ok ? 'checked' : ''} aria-label="მიღებულია: ${esc(r.n)}"></td></tr>`; }).join('');
+}
+function loadDay() {
+  const o = $('d-obj').value, date = $('d-date').value; const cur = S.days.find(d => d.obj === o && d.date === date);
+  draft.lines = null;
+  $('d-crew').value = cur?.crew ?? OBJ[o]?.crew ?? ''; $('d-weather').value = cur?.weather || 'მზიანი'; $('d-water').value = cur?.water || 'ნორმა';
+  $('d-down').value = cur?.down ?? ''; $('d-why').value = cur?.why || ''; $('d-safety').value = cur?.safety || ''; $('d-note').value = cur?.note || '';
+  $('d-msg').textContent = cur ? 'ამ დღის ჩანაწერი გახსნილია შესასწორებლად.' : 'ახალი ჩანაწერი.'; renderLines();
+}
+function renderProgress() {
+  const o = OBJ[$('p-obj').value] || C[0], s = stat(o);
+  $('ptable').innerHTML = '<tr><th>სამუშაოს სახე</th><th>გრაფიკი, კვირა</th><th class="num">საპროექტო</th><th class="num">შესრულდა</th><th class="num">მიღებულია</th><th class="num">დარჩა</th><th class="num">%</th><th class="num">ფასი</th><th class="num">დარიცხული, ლარი</th></tr>' + o.rows.map(r => {
+    const d = s.done[r.c] || 0, a = s.acc[r.c] || 0, dd = r.u === 'კგ' ? 0 : 2;
+    return `<tr><td>${esc(r.n)}</td><td>${r.a}–${r.b}</td><td class="num">${fmt(r.q, dd)} ${esc(r.u)}</td><td class="num ${d > r.q + 0.001 ? 'over' : ''}">${fmt(d, dd)}</td><td class="num">${fmt(a, dd)}</td><td class="num">${fmt(Math.max(0, r.q - d), dd)}</td><td class="num">${fmt(r.q ? d / r.q * 100 : 0)}%</td><td class="num">${fmt(price(r), r.u === 'კგ' ? 2 : 0)}</td><td class="num">${fmt(a * price(r))}</td></tr>`; }).join('') +
+    `<tr><th colspan="6">სულ ობიექტზე</th><th class="num">${fmt(s.pct * 100)}%</th><th></th><th class="num">${fmt(s.accrued)}</th></tr>`;
+}
+function delBtn(col, id) { return (col === 'pays' ? S.canEdit : S.canWrite) ? `<button class="btn sec sm" data-del="${col}/${esc(id)}">წაშლა</button>` : ''; }
+function renderPay() {
+  const st = C.map(o => [o, stat(o)]); const sum = k => st.reduce((a, [, s]) => a + s[k], 0);
+  $('paytable').innerHTML = '<tr><th>ობიექტი</th><th class="num">ხელშეკრულებით</th><th class="num">დარიცხული</th><th class="num">დაკავება</th><th class="num">გადახდილი და გამოქვითული</th><th class="num">დარჩენილი გადასახდელი</th></tr>' +
+    st.map(([o, s]) => `<tr><td>${esc(o.short)}</td><td class="num">${fmt(s.tot)}</td><td class="num">${fmt(s.accrued)}</td><td class="num">${fmt(s.ret)}</td><td class="num">${fmt(s.paid)}</td><td class="num ${s.bal < -0.5 ? 'over' : ''}">${fmt(s.bal)}${s.bal < -0.5 ? ' ზედმეტი გადახდა' : ''}</td></tr>`).join('') +
+    `<tr><th>სულ</th><th class="num">${fmt(sum('tot'))}</th><th class="num">${fmt(sum('accrued'))}</th><th class="num">${fmt(sum('ret'))}</th><th class="num">${fmt(sum('paid'))}</th><th class="num">${fmt(sum('bal'))}</th></tr>`;
+  const rows = [...S.pays].sort((a, b) => b.date.localeCompare(a.date));
+  $('paylist').innerHTML = '<tr><th>თარიღი</th><th>ობიექტი</th><th>სახე</th><th class="num">თანხა, ლარი</th><th>შენიშვნა</th><th></th></tr>' + (rows.map(p => `<tr><td>${esc(dmy(p.date))}</td><td>${esc(OBJ[p.obj]?.short)}</td><td>${esc(p.kind)}</td><td class="num">${fmt(p.sum, 2)}</td><td>${esc(p.note)}</td><td>${delBtn('pays', p.id)}</td></tr>`).join('') || '<tr><td colspan="6" class="hint">გადახდა ჯერ არ არის.</td></tr>');
+}
+function renderConcrete() {
+  $('ctable').innerHTML = '<tr><th>ობიექტი</th><th class="num">საპროექტო, მ³</th><th class="num">ჩასხმული, მ³</th><th class="num">მიწოდებული, მ³</th><th class="num">სხვაობა, მ³</th><th class="num">გადახარჯვა</th></tr>' + C.map(o => { const s = stat(o), df = s.deliv - s.concDone, pc = s.concDone ? df / s.concDone * 100 : 0;
+    return `<tr><td>${esc(o.short)}</td><td class="num">${fmt(s.conc, 1)}</td><td class="num">${fmt(s.concDone, 1)}</td><td class="num">${fmt(s.deliv, 1)}</td><td class="num">${fmt(df, 1)}</td><td class="num"><span class="pill ${s.concDone ? (pc > 2 ? 'bad' : 'good') : ''}">${s.concDone ? fmt(pc, 1) + '%' : '—'}</span></td></tr>`; }).join('');
+  const rows = [...S.dels].sort((a, b) => b.date.localeCompare(a.date));
+  $('clist').innerHTML = '<tr><th>თარიღი</th><th>ობიექტი</th><th class="num">მ³</th><th>კლასი</th><th>ზედნადები</th><th class="num">ნიმუშები</th><th></th></tr>' + (rows.map(p => `<tr><td>${esc(dmy(p.date))}</td><td>${esc(OBJ[p.obj]?.short)}</td><td class="num">${fmt(p.m3, 1)}</td><td>${esc(p.cls)}</td><td>${esc(p.doc)}</td><td class="num">${fmt(p.cubes)}</td><td>${delBtn('dels', p.id)}</td></tr>`).join('') || '<tr><td colspan="7" class="hint">მიწოდება ჯერ არ არის.</td></tr>');
+}
+let paramsDrawn = false;
+function renderParams(force) {
+  if (paramsDrawn && !force) return; if (document.activeElement && $('prForm').contains(document.activeElement) && !force) return; paramsDrawn = true;
+  $('pr-starts').innerHTML = C.map(o => `<div class="f"><label for="pr-s-${o.id}">${esc(o.short)}</label><input type="date" id="pr-s-${o.id}" value="${esc(S.set.start?.[o.id] || '')}"></div>`).join('');
+  $('pr-ret').value = S.set.ret ?? 5; $('pr-coef').value = S.set.coef ?? 1.3077;
+  const seen = new Set(), cats = []; C.forEach(o => o.rows.forEach(r => { if (!seen.has(r.c)) { seen.add(r.c); cats.push(r); } }));
+  $('pr-prices').innerHTML = cats.map(r => `<div class="f"><label for="pr-p-${r.c}">${esc(r.n)} (${esc(r.u)})</label><input type="number" min="0" step="0.01" id="pr-p-${r.c}" value="${esc(price(r))}"></div>`).join('');
+  [...$('prForm').elements].forEach(e => e.disabled = !S.canEdit);
+  $('pr-hint').textContent = S.canEdit ? 'ცვლილება მოქმედებს ყველა ჩანართზე და ყველა მომხმარებელზე.' : 'პარამეტრებს ცვლის მხოლოდ მფლობელი ან რედაქტორი.';
+  $('pr-coef').closest('.f').hidden = !S.canEdit;
+}
+function renderAll() { renderDash(); renderJournal(); if (!$('dayForm').contains(document.activeElement)) renderLines(); renderProgress(); renderPay(); renderConcrete(); renderParams(); }
+
+// ---------- ნავიგაცია
+const VIEWS = ['dashboard', 'journal', 'progress', 'pay', 'concrete', 'params'];
+function route() { const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+  VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v)); document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); }
+addEventListener('hashchange', route);
+
+// ---------- ფორმები
+['d-obj', 'j-obj', 'p-obj', 'y-obj', 'c-obj'].forEach(id => fillSelect(id, id === 'j-obj'));
+$('d-date').value = $('y-date').value = $('c-date').value = today();
+$('d-obj').addEventListener('change', loadDay); $('d-date').addEventListener('change', loadDay);
+$('j-obj').addEventListener('change', renderJournal); $('p-obj').addEventListener('change', renderProgress);
+$('lines').addEventListener('input', e => { const c = e.target.dataset.c; if (!c) return; draft.lines = draft.lines || {};
+  const row = e.target.closest('tr'); draft.lines[c] = {q: row.querySelector('input[type=number]').value, ok: row.querySelector('input[type=checkbox]').checked}; });
+const say = (id, t, bad) => { $(id).textContent = t; $(id).style.color = bad ? 'var(--bad)' : ''; };
+async function write(fn, msgId, okText) {
+  if (!sb) return say(msgId, 'მონაცემთა ბაზასთან კავშირი არ არის. შეამოწმეთ config.js.', true);
+  try { await fn(); say(msgId, okText); return true; }
+  catch (e) { say(msgId, e?.code === '42501' ? 'ამ მოქმედების უფლება არ გაქვთ.' : 'შენახვა ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ ხელახლა.', true); return false; }
+}
+$('dayForm').addEventListener('submit', async e => { e.preventDefault();
+  const o = OBJ[$('d-obj').value], date = $('d-date').value; if (!o || !date) return say('d-msg', 'აირჩიეთ ობიექტი და თარიღი.', true);
+  const lines = []; $('lines').querySelectorAll('input[type=number]').forEach(inp => { const q = parseFloat(inp.value); if (q > 0) lines.push({c: inp.dataset.c, q, ok: inp.closest('tr').querySelector('input[type=checkbox]').checked}); });
+  const down = parseFloat($('d-down').value) || 0; if (down > 0 && !$('d-why').value) return say('d-msg', 'მიუთითეთ მოცდენის მიზეზი.', true);
+  const body = {obj: o.id, date, crew: parseInt($('d-crew').value) || 0, weather: $('d-weather').value, water: $('d-water').value, down, why: $('d-why').value, safety: $('d-safety').value.trim(), note: $('d-note').value.trim(), lines, ts: new Date().toISOString()};
+  $('d-save').disabled = true; const ok = await write(() => api.put('days', o.id + '_' + date, body), 'd-msg', 'შენახულია: ' + o.short + ', ' + dmy(date) + '.'); $('d-save').disabled = false; if (ok) draft.lines = null; });
+$('payForm').addEventListener('submit', async e => { e.preventDefault(); const sum = parseFloat($('y-sum').value); if (!(sum > 0)) return say('y-msg', 'შეიყვანეთ თანხა.', true);
+  if (await write(() => api.add('pays', {obj: $('y-obj').value, date: $('y-date').value, kind: $('y-kind').value, sum, note: $('y-note').value.trim(), ts: new Date().toISOString()}), 'y-msg', 'დამატებულია.')) { $('y-sum').value = ''; $('y-note').value = ''; } });
+$('cForm').addEventListener('submit', async e => { e.preventDefault(); const m3 = parseFloat($('c-m3').value); if (!(m3 > 0)) return say('c-msg', 'შეიყვანეთ მოცულობა.', true);
+  if (await write(() => api.add('dels', {obj: $('c-obj').value, date: $('c-date').value, m3, cls: $('c-cls').value.trim(), doc: $('c-doc').value.trim(), cubes: parseInt($('c-cubes').value) || 0, ts: new Date().toISOString()}), 'c-msg', 'დამატებულია.')) { $('c-m3').value = ''; $('c-doc').value = ''; $('c-cubes').value = ''; } });
+$('prForm').addEventListener('submit', async e => { e.preventDefault(); const start = {}, prices = {};
+  C.forEach(o => { const v = $('pr-s-' + o.id).value; if (v) start[o.id] = v; });
+  $('pr-prices').querySelectorAll('input').forEach(i => { const v = parseFloat(i.value); if (v >= 0) prices[i.id.slice(5)] = v; });
+  if (await write(() => api.put('settings', 'main', {start, prices, ret: parseFloat($('pr-ret').value) || 0, coef: parseFloat($('pr-coef').value) || 1}), 'pr-msg', 'პარამეტრები შენახულია.')) renderParams(true); });
+document.addEventListener('click', async e => { const b = e.target.closest('[data-del]'); if (!b) return;
+  if (b.dataset.sure) { b.disabled = true; try { await api.del(...b.dataset.del.split('/')); } catch { b.textContent = 'ვერ წაიშალა'; } }
+  else { b.dataset.sure = '1'; b.textContent = 'დაადასტურეთ წაშლა'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'წაშლა'; } }, 4000); } });
+
+// ---------- ფორმის მონახაზის შენარჩუნება განახლებისას
+const hot = window.claude?.hot;
+const snap = () => ({obj: $('d-obj').value, date: $('d-date').value, crew: $('d-crew').value, weather: $('d-weather').value, water: $('d-water').value, down: $('d-down').value, why: $('d-why').value, safety: $('d-safety').value, note: $('d-note').value, lines: draft.lines});
+hot?.snapshot?.(snap);
+function start(d) { route(); if (d?.obj) { $('d-obj').value = d.obj; $('d-date').value = d.date || today(); }
+  loadDay(); if (d?.obj) { ['crew', 'weather', 'water', 'down', 'why', 'safety', 'note'].forEach(k => { if (d[k] != null) $('d-' + k).value = d[k]; }); draft.lines = d.lines || null; }
+  renderAll(); connect(); }
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+
+// ---------- მონაცემთა ბაზა (Supabase)
+const api = {
+  async put(col, id, data) { const {error} = await sb.from('vani_docs').upsert({col, id, data, updated_at: new Date().toISOString()}); if (error) throw error; await load(); },
+  async add(col, data) { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); return api.put(col, id, data); },
+  async del(col, id) { const {error} = await sb.from('vani_docs').delete().eq('col', col).eq('id', id); if (error) throw error; await load(); }
+};
+async function load() {
+  const conn = $('conn'); const {data, error} = await sb.from('vani_docs').select('col,id,data').limit(5000);
+  if (error) { conn.textContent = 'მონაცემები ვერ ჩაიტვირთა'; conn.className = 'pill bad'; return; }
+  const pick = c => data.filter(r => r.col === c).map(r => ({id: r.id, ...r.data}));
+  S.days = pick('days'); S.pays = pick('pays'); S.dels = pick('dels');
+  const st = data.find(r => r.col === 'settings' && r.id === 'main'); if (st) S.set = {start: {}, prices: {}, ret: 5, coef: 1.3077, ...st.data};
+  conn.textContent = 'განახლდა ' + new Date().toLocaleTimeString('ka-GE', {hour: '2-digit', minute: '2-digit'}); conn.className = 'pill good';
+  if (!$('prForm').contains(document.activeElement)) renderParams(true); renderAll();
+}
+async function connect() {
+  const banner = $('banner'), cfg = window.BESKO_CONFIG || {};
+  if (!window.supabase || !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-PROJECT')) { banner.hidden = false; banner.textContent = 'config.js-ში Supabase-ის მისამართი და გასაღები არ არის ჩაწერილი.'; $('conn').textContent = 'კავშირი არ არის'; $('conn').className = 'pill bad'; return; }
+  sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  const {data: {session}} = await sb.auth.getSession(); if (!session) { location.href = '../'; return; }
+  $('who').textContent = session.user.email;
+  const {data: r} = await sb.from('vani_roles').select('role').eq('user_id', session.user.id).maybeSingle();
+  const role = r?.role || ''; S.canEdit = role === 'admin'; S.canWrite = role === 'admin' || role === 'manager';
+  if (!role) { banner.hidden = false; banner.textContent = 'თქვენს ანგარიშს ამ მოდულზე წვდომა არ აქვს. მიმართეთ ადმინისტრატორს.'; }
+  else if (!S.canWrite) { banner.hidden = false; banner.textContent = 'თქვენ გაქვთ მხოლოდ ნახვის უფლება.'; }
+  $('dayForm').hidden = !S.canWrite; $('cFormCard').hidden = !S.canWrite; $('payFormCard').hidden = !S.canEdit;
+  $('logout').onclick = async () => { await sb.auth.signOut(); location.href = '../'; };
+  $('refresh').onclick = load;
+  await load(); setInterval(() => { if (!document.hidden) load(); }, 60000);
+}
+</script>
+</body>
+</html>
