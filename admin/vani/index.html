@@ -38,7 +38,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-dir
 <header class="top"><div class="in">
   <div class="brand"><div><h1>ბესკო · ვანის ხიდების მართვა</h1><small>ბეტონის სამუშაოები ხუთ ობიექტზე</small></div><div class="row" style="gap:8px"><span class="pill" id="conn">მონაცემები იტვირთება</span><span id="who" style="color:#c5cfdb;font-size:13px"></span><a href="../" style="color:#fff;font-size:13px">ადმინ პანელი</a><button class="btn sec sm" id="refresh" type="button">განახლება</button><button class="btn sec sm" id="logout" type="button">გასვლა</button></div></div>
   <nav id="nav">
-    <a href="#dashboard" data-v="dashboard">დაფა</a><a href="#journal" data-v="journal">დღის ჩანაწერი</a><a href="#progress" data-v="progress">შესრულება</a>
+    <a href="#dashboard" data-v="dashboard">დაფა</a><a href="#journal" data-v="journal">დღის ჩანაწერი</a><a href="#estimate" data-v="estimate">ხარჯთაღრიცხვა</a><a href="#progress" data-v="progress">ბეტონის შესრულება</a>
     <a href="#pay" data-v="pay">ანგარიშსწორება</a><a href="#concrete" data-v="concrete">ბეტონის მიწოდება</a><a href="#params" data-v="params">პარამეტრები</a>
   </nav>
 </div></header>
@@ -94,6 +94,14 @@ input[type=checkbox]{width:18px;height:18px}
   <div class="card"><h2>ჟურნალი</h2><div class="row" style="margin-bottom:8px"><label for="j-obj" class="hint">ობიექტი</label><select id="j-obj" style="max-width:240px"></select></div><div class="scroll"><table class="list" id="jlist"></table></div></div>
 </section>
 
+<section class="view" id="v-estimate">
+  <div class="card"><h2>ხარჯთაღრიცხვის გამსხვილებული სამუშაოები</h2>
+  <div class="row" style="margin-bottom:8px"><label for="e-obj" class="hint">ობიექტი</label><select id="e-obj" style="max-width:240px"></select></div>
+  <form id="eForm"><div class="scroll"><table class="list lines" id="etable"></table></div>
+  <div class="row" style="margin-top:12px"><button class="btn" type="submit" id="e-save">შესრულების შენახვა</button><span id="e-msg" class="hint"></span></div></form>
+  <p class="hint">თითო სტრიქონი აერთიანებს ხარჯთაღრიცხვის რამდენიმე პოზიციას. სვეტში „შესრულება, %“ იწერება ამ სამუშაოს ჯამური შესრულება დღეისთვის, 0-დან 100-მდე. ღირებულება არის ხარჯთაღრიცხვის პირდაპირი ხარჯი ფასდაკლების შემდეგ და მას ხედავს მხოლოდ ადმინისტრატორი.</p></div>
+</section>
+
 <section class="view" id="v-progress">
   <div class="card"><h2>შესრულება სამუშაოს სახეების მიხედვით</h2><div class="row" style="margin-bottom:8px"><label for="p-obj" class="hint">ობიექტი</label><select id="p-obj" style="max-width:240px"></select></div>
   <div class="scroll"><table class="list" id="ptable"></table></div>
@@ -143,9 +151,11 @@ input[type=checkbox]{width:18px;height:18px}
 </section>
 </main>
 
+<script type="application/json" id="estimate">{"muq":[{"id":"prep","n":"მოსამზადებელი სამუშაოები, დემონტაჟი და დროებითი გზები","v":12334.48,"k":"","np":11},{"id":"pile","n":"ხიმინჯების მოწყობა","v":65958.86,"k":"47,3 მ³ ხიმინჯი","np":1},{"id":"abut","n":"ბურჯები: ქვაბული, რკინაბეტონი, ჰიდროიზოლაცია, უკუყრილი","v":125342.71,"k":"145,0 მ³ ბეტონი","np":11},{"id":"span","n":"მალის ნაშენი: კოჭები, მონტაჟი, გამონოლითება","v":105891.46,"k":"6 ანაკრები ელემენტი, 11,2 მ³ მონოლითი","np":9},{"id":"deck","n":"ხიდის ვაკისი: ფენები, წყალარინება, მოაჯირი, ნაკერები, საფარი","v":13926.87,"k":"17,6 მ³ ბეტონი","np":10},{"id":"appr","n":"შეუღლება მიწის ვაკისთან: გადასასვლელი ფილები, კონუსები","v":8168.82,"k":"8,3 მ³ ბეტონი","np":4},{"id":"reg","n":"სარეგულაციო ნაგებობები და კალაპოტი","v":121430.59,"k":"150,0 მ³ ბეტონი","np":8},{"id":"road","n":"გზა და მისასვლელები","v":20226.28,"k":"120 მ² ასფალტი","np":12}],"tob":[{"id":"prep","n":"მოსამზადებელი სამუშაოები, დემონტაჟი და დროებითი გზები","v":43457.03,"k":"","np":15},{"id":"pile","n":"ხიმინჯების მოწყობა","v":105589.58,"k":"85,0 მ³ ხიმინჯი","np":12},{"id":"abut","n":"ბურჯები: ქვაბული, რკინაბეტონი, ჰიდროიზოლაცია, უკუყრილი","v":140785.01,"k":"129,7 მ³ ბეტონი","np":22},{"id":"span","n":"მალის ნაშენი: კოჭები, მონტაჟი, გამონოლითება","v":271136.19,"k":"10 ანაკრები ელემენტი, 11,0 მ³ მონოლითი","np":5},{"id":"deck","n":"ხიდის ვაკისი: ფენები, წყალარინება, მოაჯირი, ნაკერები, საფარი","v":82036.42,"k":"47,6 მ³ ბეტონი","np":13},{"id":"appr","n":"შეუღლება მიწის ვაკისთან: გადასასვლელი ფილები, კონუსები","v":119236.74,"k":"22,9 მ³ ბეტონი","np":11},{"id":"reg","n":"სარეგულაციო ნაგებობები და კალაპოტი","v":1021.96,"k":"","np":1},{"id":"road","n":"გზა და მისასვლელები","v":41100.27,"k":"200 მ² ასფალტი","np":13}],"kum1":[{"id":"prep","n":"მოსამზადებელი სამუშაოები, დემონტაჟი და დროებითი გზები","v":34409.25,"k":"","np":8},{"id":"pile","n":"ხიმინჯების მოწყობა","v":55998.52,"k":"47,3 მ³ ხიმინჯი","np":1},{"id":"abut","n":"ბურჯები: ქვაბული, რკინაბეტონი, ჰიდროიზოლაცია, უკუყრილი","v":111674.08,"k":"149,4 მ³ ბეტონი","np":17},{"id":"span","n":"მალის ნაშენი: კოჭები, მონტაჟი, გამონოლითება","v":63438.79,"k":"5 ანაკრები ელემენტი, 13,1 მ³ მონოლითი","np":11},{"id":"deck","n":"ხიდის ვაკისი: ფენები, წყალარინება, მოაჯირი, ნაკერები, საფარი","v":4572.94,"k":"1,9 მ³ ბეტონი","np":4},{"id":"appr","n":"შეუღლება მიწის ვაკისთან: გადასასვლელი ფილები, კონუსები","v":9560.4,"k":"7,1 მ³ ბეტონი","np":5},{"id":"reg","n":"სარეგულაციო ნაგებობები და კალაპოტი","v":112464.26,"k":"144,4 მ³ ბეტონი","np":8},{"id":"road","n":"გზა და მისასვლელები","v":7721.38,"k":"120 მ² ასფალტი","np":6}],"dob":[{"id":"prep","n":"მოსამზადებელი სამუშაოები, დემონტაჟი და დროებითი გზები","v":22853.21,"k":"","np":11},{"id":"pile","n":"ხიმინჯების მოწყობა","v":53508.31,"k":"47,3 მ³ ხიმინჯი","np":1},{"id":"abut","n":"ბურჯები: ქვაბული, რკინაბეტონი, ჰიდროიზოლაცია, უკუყრილი","v":111619.35,"k":"145,0 მ³ ბეტონი","np":11},{"id":"span","n":"მალის ნაშენი: კოჭები, მონტაჟი, გამონოლითება","v":100152.93,"k":"6 ანაკრები ელემენტი, 11,2 მ³ მონოლითი","np":9},{"id":"deck","n":"ხიდის ვაკისი: ფენები, წყალარინება, მოაჯირი, ნაკერები, საფარი","v":12948.27,"k":"17,6 მ³ ბეტონი","np":10},{"id":"appr","n":"შეუღლება მიწის ვაკისთან: გადასასვლელი ფილები, კონუსები","v":7422.47,"k":"8,3 მ³ ბეტონი","np":4},{"id":"reg","n":"სარეგულაციო ნაგებობები და კალაპოტი","v":110015.72,"k":"150,0 მ³ ბეტონი","np":8},{"id":"road","n":"გზა და მისასვლელები","v":17636.51,"k":"120 მ² ასფალტი","np":12}],"kum2":[{"id":"prep","n":"მოსამზადებელი სამუშაოები, დემონტაჟი და დროებითი გზები","v":70321.86,"k":"","np":15},{"id":"pile","n":"ხიმინჯების მოწყობა","v":123074.01,"k":"36,8 მ³ ხიმინჯი","np":6},{"id":"abut","n":"ბურჯები: ქვაბული, რკინაბეტონი, ჰიდროიზოლაცია, უკუყრილი","v":197180.69,"k":"277,1 მ³ ბეტონი","np":17},{"id":"span","n":"მალის ნაშენი: კოჭები, მონტაჟი, გამონოლითება","v":135804.26,"k":"5 ანაკრები ელემენტი, 4,1 მ³ მონოლითი","np":5},{"id":"deck","n":"ხიდის ვაკისი: ფენები, წყალარინება, მოაჯირი, ნაკერები, საფარი","v":32261.22,"k":"28,4 მ³ ბეტონი","np":15},{"id":"appr","n":"შეუღლება მიწის ვაკისთან: გადასასვლელი ფილები, კონუსები","v":15954.07,"k":"17,6 მ³ ბეტონი","np":7},{"id":"reg","n":"სარეგულაციო ნაგებობები და კალაპოტი","v":83302.77,"k":"119,8 მ³ ბეტონი","np":8},{"id":"road","n":"გზა და მისასვლელები","v":23457.43,"k":"130 მ² ასფალტი","np":12}]}</script>
 <script type="application/json" id="contract">[{"id":"kum1","short":"ყუმური №1","full":"სოფელი ყუმური, საავტომობილო ხიდი №1 მდინარე ყუმურზე","crew":5,"rows":[{"c":"ABUT","n":"ბურჯის საძირკველი და ტანი","u":"მ³","q":127.6,"p":90,"a":2,"b":6},{"c":"REGW","n":"სარეგულაციო კედელი (საძირკველი და ტანი)","u":"მ³","q":144.4,"p":100,"a":3,"b":9},{"c":"RIG","n":"რიგელი, საყრდენი ბალიშები და საბჯენები","u":"მ³","q":16.91,"p":150,"a":6,"b":8},{"c":"CAB","n":"საკარადე კედელი, გარეპირი","u":"მ³","q":4.53,"p":190,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":5.4,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":2.58,"p":150,"a":10,"b":11},{"c":"SLAB","n":"მალის ნაშენის მონოლითური ფილა","u":"მ³","q":6.34,"p":150,"a":10,"b":11},{"c":"BARR","n":"თვალამრიდი, ბოძკინტი, პარაპეტი","u":"მ³","q":4.56,"p":250,"a":11,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":3.58,"p":100,"a":12,"b":13}]},{"id":"dob","short":"დობირო","full":"სოფელი დობირო, საავტომობილო ხიდი","crew":5,"rows":[{"c":"ABUT","n":"ბურჯის საძირკველი და ტანი","u":"მ³","q":112.3,"p":90,"a":2,"b":6},{"c":"REGW","n":"სარეგულაციო კედელი (საძირკველი და ტანი)","u":"მ³","q":150,"p":100,"a":3,"b":9},{"c":"SEAT","n":"წამწისქვედი","u":"მ³","q":9,"p":120,"a":6,"b":7},{"c":"WING","n":"ფრთები","u":"მ³","q":19.6,"p":160,"a":6,"b":8},{"c":"CAB","n":"საკარადე კედელი, გარეპირი","u":"მ³","q":4.1,"p":190,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":6.4,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":2.07,"p":150,"a":10,"b":11},{"c":"SLAB","n":"მალის ნაშენის მონოლითური ფილა","u":"მ³","q":6.2,"p":150,"a":10,"b":11},{"c":"BARR","n":"თვალამრიდი, ბოძკინტი, პარაპეტი","u":"მ³","q":2.93,"p":250,"a":11,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":19.5,"p":100,"a":12,"b":13}]},{"id":"kum2","short":"ყუმური №2","full":"სოფელი ყუმური, საავტომობილო ხიდი №2","crew":7,"rows":[{"c":"ABUT","n":"ბურჯის საძირკველი და ტანი","u":"მ³","q":212.4,"p":90,"a":2,"b":6},{"c":"REGW","n":"სარეგულაციო კედელი (საძირკველი და ტანი)","u":"მ³","q":119.8,"p":100,"a":3,"b":9},{"c":"SEAT","n":"წამწისქვედი","u":"მ³","q":18.2,"p":120,"a":6,"b":7},{"c":"WING","n":"ფრთები","u":"მ³","q":36,"p":160,"a":6,"b":8},{"c":"RIG","n":"რიგელი, საყრდენი ბალიშები და საბჯენები","u":"მ³","q":0.8,"p":150,"a":6,"b":8},{"c":"CAB","n":"საკარადე კედელი, გარეპირი","u":"მ³","q":9.7,"p":190,"a":7,"b":8},{"c":"EMB","n":"ჩასატანებელი დეტალები","u":"კგ","q":157.0,"p":2.5,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":10.3,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":5.6,"p":150,"a":10,"b":11},{"c":"BARR","n":"თვალამრიდი, ბოძკინტი, პარაპეტი","u":"მ³","q":9.2,"p":250,"a":11,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":24.97,"p":100,"a":12,"b":13}]},{"id":"muq","short":"მუქედი","full":"სოფელი მუქედი, საავტომობილო ხიდი","crew":5,"rows":[{"c":"ABUT","n":"ბურჯის საძირკველი და ტანი","u":"მ³","q":112.3,"p":90,"a":2,"b":6},{"c":"REGW","n":"სარეგულაციო კედელი (საძირკველი და ტანი)","u":"მ³","q":150.0,"p":100,"a":3,"b":9},{"c":"SEAT","n":"წამწისქვედი","u":"მ³","q":9.0,"p":120,"a":6,"b":7},{"c":"WING","n":"ფრთები","u":"მ³","q":19.6,"p":160,"a":6,"b":8},{"c":"CAB","n":"საკარადე კედელი, გარეპირი","u":"მ³","q":4.1,"p":190,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":6.4,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":2.07,"p":150,"a":10,"b":11},{"c":"SLAB","n":"მალის ნაშენის მონოლითური ფილა","u":"მ³","q":6.2,"p":150,"a":10,"b":11},{"c":"BARR","n":"თვალამრიდი, ბოძკინტი, პარაპეტი","u":"მ³","q":2.93,"p":250,"a":11,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":19.5,"p":100,"a":12,"b":13}]},{"id":"tob","short":"ტობანიერი","full":"სოფელი ტობანიერი, საავტომობილო ხიდი","crew":5,"rows":[{"c":"LEAN","n":"მოსამზადებელი ბეტონი","u":"მ³","q":7.0,"p":45,"a":1,"b":2},{"c":"ROST","n":"როსტვერკი","u":"მ³","q":29.69,"p":100,"a":2,"b":4},{"c":"MIX","n":"სანაპირო ბურჯი: როსტვერკი, საკარადე კედელი, ფრთები, ბალიშები","u":"მ³","q":61.48,"p":140,"a":2,"b":6},{"c":"COL","n":"შუალედური ბურჯის დგარები","u":"მ³","q":12.43,"p":170,"a":5,"b":6},{"c":"RIG","n":"რიგელი, საყრდენი ბალიშები და საბჯენები","u":"მ³","q":19.1,"p":150,"a":6,"b":8},{"c":"EMB","n":"ჩასატანებელი დეტალები","u":"კგ","q":314.0,"p":2.5,"a":7,"b":8},{"c":"APPR","n":"გადასასვლელი ფილები (ბაზაზე დამზადება)","u":"მ³","q":13.2,"p":110,"a":7,"b":9},{"c":"JOINT","n":"გრძივი და სხვა გამონოლითება","u":"მ³","q":14.0,"p":150,"a":10,"b":11},{"c":"SIDE","n":"ტროტუარის ფილა მალის ნაშენზე","u":"მ³","q":21.6,"p":190,"a":10,"b":12},{"c":"GSIDE","n":"ტროტუარი ბურჯის ფარგლებში (გრუნტზე)","u":"მ³","q":2.8,"p":95,"a":12,"b":12},{"c":"SCREED","n":"შემასწორებელი და დამცავი ფენები","u":"მ³","q":29.9,"p":100,"a":12,"b":13}]}]</script>
 <script type="module">
 const C = JSON.parse(document.getElementById('contract').textContent);
+const EST = JSON.parse(document.getElementById('estimate').textContent);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (v, d = 0) => (Number(v) || 0).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}).replace(/,/g, ' ').replace('.', ',');
@@ -153,7 +163,7 @@ const today = () => { const t = new Date(); return new Date(t.getTime() - t.getT
 const dmy = s => s ? s.split('-').reverse().join('.') : '';
 const OBJ = Object.fromEntries(C.map(o => [o.id, o]));
 const CATN = {}; C.forEach(o => o.rows.forEach(r => CATN[r.c] = r.n));
-const S = {days: [], pays: [], dels: [], set: {start: {}, prices: {}, ret: 5, coef: 1.3077}, canWrite: true, canEdit: false, loaded: {days: false, pays: false, dels: false}};
+const S = {stage: {}, days: [], pays: [], dels: [], set: {start: {}, prices: {}, ret: 5, coef: 1.3077}, canWrite: true, canEdit: false, loaded: {days: false, pays: false, dels: false}};
 let sb = null, draft = {};
 
 // ---------- გამოთვლები
@@ -187,6 +197,21 @@ function status(s) {
   return ['გრაფიკშია', 'good'];
 }
 
+function estStat(oid) { const rows = EST[oid] || [], p = S.stage[oid]?.p || {}; let tot = 0, earned = 0;
+  for (const r of rows) { tot += r.v; earned += r.v * Math.max(0, Math.min(100, Number(p[r.id]) || 0)) / 100; }
+  return {tot, earned, pct: tot ? earned / tot : 0, upd: S.stage[oid]?.ts || ''}; }
+function renderEstimate(force) {
+  if (!force && $('eForm').contains(document.activeElement)) return;
+  const oid = $('e-obj').value || C[0].id, rows = EST[oid] || [], p = S.stage[oid]?.p || {}, s = estStat(oid), adm = S.canEdit;
+  $('etable').innerHTML = '<tr><th>გამსხვილებული სამუშაო</th><th>ძირითადი მოცულობა</th><th class="num">პოზიციები</th>' + (adm ? '<th class="num">ღირებულება, ლარი</th>' : '') + '<th>შესრულება, %</th>' + (adm ? '<th class="num">ათვისებული, ლარი</th>' : '') + '<th style="min-width:120px">მდგომარეობა</th></tr>' +
+    rows.map(r => { const v = Math.max(0, Math.min(100, Number(p[r.id]) || 0));
+      return `<tr><td>${esc(r.n)}</td><td>${esc(r.k || '—')}</td><td class="num">${r.np}</td>${adm ? `<td class="num">${fmt(r.v)}</td>` : ''}
+      <td><input type="number" min="0" max="100" step="1" inputmode="numeric" id="es-${r.id}" value="${v || ''}" ${S.canWrite ? '' : 'disabled'} aria-label="შესრულება პროცენტებში: ${esc(r.n)}"></td>
+      ${adm ? `<td class="num">${fmt(r.v * v / 100)}</td>` : ''}<td><div class="bar"><i style="width:${v}%"></i></div></td></tr>`; }).join('') +
+    `<tr><th colspan="3">სულ ობიექტზე${s.upd ? ' · განახლდა ' + esc(dmy(s.upd.slice(0, 10))) : ''}</th>${adm ? `<th class="num">${fmt(s.tot)}</th>` : ''}<th>${fmt(s.pct * 100, 1)}%</th>${adm ? `<th class="num">${fmt(s.earned)}</th>` : ''}<th></th></tr>` +
+    (adm ? `<tr><td colspan="3" class="hint">სახელშეკრულებო ღირებულება 5% გაუთვალისწინებელი ხარჯითა და 18% გადასახადით</td><td class="num hint">${fmt(s.tot * 1.05 * 1.18)}</td><td colspan="3"></td></tr>` : '');
+  $('e-save').hidden = !S.canWrite;
+}
 // ---------- ხატვა
 function fillSelect(id, all) {
   const el = $(id), v = el.value; el.textContent = '';
@@ -197,14 +222,17 @@ function fillSelect(id, all) {
 function renderDash() {
   const st = C.map(o => [o, stat(o)]);
   const sum = k => st.reduce((a, [, s]) => a + s[k], 0);
-  const T = [['შესრულება ღირებულებით', fmt(sum('tot') ? sum('val') / sum('tot') * 100 : 0) + '%'], ['ბეტონი ჩასხმული, მ³', fmt(sum('concDone'), 1) + ' / ' + fmt(sum('conc'), 0)],
+  const eAll = C.map(o => estStat(o.id)), eTot = eAll.reduce((a, s) => a + s.tot, 0), eEar = eAll.reduce((a, s) => a + s.earned, 0);
+  const T = [['ყველა სამუშაო ხარჯთაღრიცხვით', fmt(eTot ? eEar / eTot * 100 : 0, 1) + '%'], ['ბეტონის სამუშაოები', fmt(sum('tot') ? sum('val') / sum('tot') * 100 : 0) + '%'], ['ბეტონი ჩასხმული, მ³', fmt(sum('concDone'), 1) + ' / ' + fmt(sum('conc'), 0)],
     ['ბრიგადას დაერიცხა, ლარი', fmt(sum('accrued'))], ['გადახდილია, ლარი', fmt(sum('paid'))], ['დარჩენილი გადასახდელი, ლარი', fmt(sum('bal'))], ['დაკავებულია, ლარი', fmt(sum('ret'))]];
+  if (S.canEdit) T.push(['ათვისებული ხარჯთაღრიცხვით, ლარი', fmt(eEar)]);
   if (S.canEdit) T.push(['კომპანიის ხარჯი დარიცხულზე, ლარი', fmt(sum('accrued') * (Number(S.set.coef) || 1))]);
   $('tiles').innerHTML = T.map(([l, v]) => `<div class="tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   $('objs').innerHTML = st.map(([o, s]) => { const [txt, cls] = status(s);
     return `<div class="obj ${cls}"><h3>${esc(o.short)}<span class="pill ${cls}">${esc(txt)}</span></h3>
     <div class="bar" title="ფაქტი და გეგმა"><i style="width:${Math.min(100, s.pct * 100).toFixed(1)}%"></i>${s.start ? `<u style="left:${Math.min(100, s.ppct * 100).toFixed(1)}%"></u>` : ''}</div>
-    <div class="kv"><span>ფაქტი / გეგმა დღეისთვის</span><b class="num">${fmt(s.pct * 100)}% / ${s.start ? fmt(s.ppct * 100) + '%' : '—'}</b>
+    <div class="kv"><span>ბეტონის სამუშაო: ფაქტი / გეგმა</span><b class="num">${fmt(s.pct * 100)}% / ${s.start ? fmt(s.ppct * 100) + '%' : '—'}</b>
+    <span>ყველა სამუშაო ხარჯთაღრიცხვით</span><b class="num">${fmt(estStat(o.id).pct * 100, 1)}%</b>
     <span>ბეტონი, მ³</span><b class="num">${fmt(s.concDone, 1)} / ${fmt(s.conc, 1)}</b>
     <span>კვირა გრაფიკით</span><b class="num">${s.start ? Math.min(13, Math.floor(s.wk) + 1) + ' / 13' : '—'}</b>
     <span>ბოლო ჩანაწერი</span><b class="num">${s.last ? dmy(s.last) + ', ' + fmt(s.crew) + ' კაცი' : 'ჯერ არ არის'}</b>
@@ -270,19 +298,22 @@ function renderParams(force) {
   $('pr-hint').textContent = S.canEdit ? 'ცვლილება მოქმედებს ყველა ჩანართზე და ყველა მომხმარებელზე.' : 'პარამეტრებს ცვლის მხოლოდ მფლობელი ან რედაქტორი.';
   $('pr-coef').closest('.f').hidden = !S.canEdit;
 }
-function renderAll() { renderDash(); renderJournal(); if (!$('dayForm').contains(document.activeElement)) renderLines(); renderProgress(); renderPay(); renderConcrete(); renderParams(); }
+function renderAll() { renderDash(); renderEstimate(); renderJournal(); if (!$('dayForm').contains(document.activeElement)) renderLines(); renderProgress(); renderPay(); renderConcrete(); renderParams(); }
 
 // ---------- ნავიგაცია
-const VIEWS = ['dashboard', 'journal', 'progress', 'pay', 'concrete', 'params'];
+const VIEWS = ['dashboard', 'journal', 'estimate', 'progress', 'pay', 'concrete', 'params'];
 function route() { const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
   VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v)); document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); }
 addEventListener('hashchange', route);
 
 // ---------- ფორმები
-['d-obj', 'j-obj', 'p-obj', 'y-obj', 'c-obj'].forEach(id => fillSelect(id, id === 'j-obj'));
+['d-obj', 'j-obj', 'p-obj', 'y-obj', 'c-obj', 'e-obj'].forEach(id => fillSelect(id, id === 'j-obj'));
 $('d-date').value = $('y-date').value = $('c-date').value = today();
 $('d-obj').addEventListener('change', loadDay); $('d-date').addEventListener('change', loadDay);
-$('j-obj').addEventListener('change', renderJournal); $('p-obj').addEventListener('change', renderProgress);
+$('j-obj').addEventListener('change', renderJournal); $('e-obj').addEventListener('change', () => renderEstimate(true));
+$('eForm').addEventListener('submit', async e => { e.preventDefault(); const oid = $('e-obj').value, p = {};
+  for (const r of EST[oid] || []) { const v = parseFloat($('es-' + r.id).value); if (v > 100 || v < 0) return say('e-msg', 'პროცენტი უნდა იყოს 0-დან 100-მდე.', true); if (v > 0) p[r.id] = v; }
+  $('e-save').disabled = true; const ok = await write(() => api.put('stage', oid, {p, ts: new Date().toISOString()}), 'e-msg', 'შენახულია: ' + OBJ[oid].short + '.'); $('e-save').disabled = false; if (ok) renderEstimate(true); }); $('p-obj').addEventListener('change', renderProgress);
 $('lines').addEventListener('input', e => { const c = e.target.dataset.c; if (!c) return; draft.lines = draft.lines || {};
   const row = e.target.closest('tr'); draft.lines[c] = {q: row.querySelector('input[type=number]').value, ok: row.querySelector('input[type=checkbox]').checked}; });
 const say = (id, t, bad) => { $(id).textContent = t; $(id).style.color = bad ? 'var(--bad)' : ''; };
@@ -328,7 +359,7 @@ async function load() {
   const conn = $('conn'); const {data, error} = await sb.from('vani_docs').select('col,id,data').limit(5000);
   if (error) { conn.textContent = 'მონაცემები ვერ ჩაიტვირთა'; conn.className = 'pill bad'; return; }
   const pick = c => data.filter(r => r.col === c).map(r => ({id: r.id, ...r.data}));
-  S.days = pick('days'); S.pays = pick('pays'); S.dels = pick('dels');
+  S.days = pick('days'); S.pays = pick('pays'); S.dels = pick('dels'); S.stage = Object.fromEntries(pick('stage').map(r => [r.id, r]));
   const st = data.find(r => r.col === 'settings' && r.id === 'main'); if (st) S.set = {start: {}, prices: {}, ret: 5, coef: 1.3077, ...st.data};
   conn.textContent = 'განახლდა ' + new Date().toLocaleTimeString('ka-GE', {hour: '2-digit', minute: '2-digit'}); conn.className = 'pill good';
   if (!$('prForm').contains(document.activeElement)) renderParams(true); renderAll();
