@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ხიდი მდინარე დიღმურაზე | ბესკო</title>
+<meta name="description" content="ნახე, როგორ აშენდა ხიდი მდინარე დიღმურაზე თბილისში: სამგანზომილებიანი ანიმაცია რვა ეტაპად, ძველი ხიდის დემონტაჟიდან განათებამდე.">
+<link rel="icon" href="../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wdth,wght@62.5..100,100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one pinned 3D scene; text on the left edge, stage ruler on the right, everything left-aligned */
+  --concrete:#DDE2E6; --navy:#12243A; --rust:#A43D12; --ink:#0A0B0E; --steel:#5C6875; --line:rgba(18,36,58,.22);
+  --display:"Noto Sans Georgian","Sylfaen","DejaVu Sans",sans-serif; --body:"Noto Sans Georgian","Sylfaen","DejaVu Sans",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--concrete);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.track{height:960vh;position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 24px}
+.brand{font-family:var(--display);font-stretch:70%;font-weight:800;font-size:28px;line-height:1;color:var(--navy);letter-spacing:.02em}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{display:block;height:54px;width:auto}
+.note{font-size:13px;color:var(--steel);text-align:right;max-width:22ch}
+.panel{position:absolute;left:24px;bottom:24px;width:min(400px,calc(100% - 48px));background:rgba(221,226,230,.84);padding:14px 16px}
+.step{font-size:14px;font-weight:600;color:var(--rust);font-variant-numeric:tabular-nums;margin:0 0 6px}
+.panel h1{font-family:var(--display);font-stretch:66%;font-weight:800;font-size:clamp(34px,4.4vw,54px);line-height:1.02;margin:0 0 12px;color:var(--navy);text-wrap:balance}
+.panel p.text{margin:0 0 14px;max-width:44ch;font-size:16px}
+.count{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums;min-height:22px}
+.bar{flex:0 0 120px;height:4px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--rust)}
+.auto{margin-top:18px;background:var(--navy);color:#fff;border:0;padding:11px 18px;font-weight:600;font-size:15px;cursor:pointer}
+.auto:hover{background:#1c3657}
+.ruler{position:absolute;right:24px;top:50%;transform:translateY(-50%);list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-right:2px solid var(--line);background:rgba(221,226,230,.84)}
+.ruler button{background:none;border:0;padding:7px 16px 7px 10px;margin-right:-2px;border-right:2px solid transparent;cursor:pointer;font-size:14px;color:var(--steel);text-align:right;display:block;width:100%}
+.ruler button:hover{color:var(--navy)}
+.ruler li.done button{color:var(--navy);border-right-color:var(--navy)}
+.ruler li.now button{color:var(--rust);font-weight:700;border-right-color:var(--rust)}
+.dusk{position:absolute;inset:0;background:#12243A;opacity:0;pointer-events:none}
+.fail{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--steel)}
+@media (max-width:720px){
+  .ruler{display:none}
+  .top{padding:14px 16px}
+  .brand img{height:44px}
+  .panel{left:16px;bottom:16px;width:calc(100% - 32px);padding:12px 14px}
+  .panel p.text{font-size:15px}
+  .auto{margin-top:12px}
+}
+</style>
+
+<div class="track" id="track">
+  <div class="stage">
+    <canvas id="scene" aria-label="ხიდის სამგანზომილებიანი მოდელი, რომელიც სქროლვისას ეტაპობრივად შენდება"></canvas>
+    <div class="dusk" id="dusk" aria-hidden="true"></div>
+    <div class="fail" id="fail">სამგანზომილებიანი მოდელი ამ ბრაუზერში ვერ ჩაიტვირთა. გახსენი გვერდი სხვა ბრაუზერში ან ჩართე WebGL.</div>
+
+    <header class="top">
+      <a class="brand" href="../"><img src="../mark.svg" alt=""><span>BESKO</span></a>
+      <div class="note">მოდელი გამარტივებულია, ძირითადი ზომები პროექტიდანაა.</div>
+    </header>
+
+    <section class="panel" aria-live="polite">
+      <p class="step" id="step">თეთრი დუქნის ქუჩა, საბურთალო, თბილისი</p>
+      <h1 id="title">ხიდი მდინარე დიღმურაზე</h1>
+      <p class="text" id="text">ჩამოსქროლე. მშენებლობა რვა ეტაპად, პროექტის მიხედვით: ძველი ხიდის დემონტაჟიდან ახალი ხიდის განათებამდე.</p>
+      <div class="count"><span class="bar" aria-hidden="true"><i id="fill"></i></span><span id="count"></span></div>
+      <button class="auto" id="auto" type="button">ავტომატურად აშენება</button>
+    </section>
+
+    <ol class="ruler" id="ruler" aria-label="მშენებლობის ეტაპები"></ol>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  // Stage order: construction-organisation sheets 23-1 ... 23-4 of the project (eight stages).
+  // Dimensions: drawings 8-1 (abutment No.1), 9-1 (pier No.2), the three-view sheet and demolition sheet 21. Metres.
+  var STAGES = [
+    {name:'მოსამზადებელი სამუშაოები', text:'საგზაო ნიშნების განთავსება, სამშენებლო მოედნის შემოღობვა, ხეების მოჭრა და ჯაგების გაკაფვა, დროებითი კონტეინერების განთავსება.', unit:null},
+    {name:'ქვაბულის გამაგრება და დემონტაჟი', text:'დროებითი ტექნოლოგიური გზებისა და მოედნების მოწყობა, ქვაბულის გამაგრება ნაბურღი ხიმინჯებით და არსებული სამმალიანი ხიდის დემონტაჟი. ძველი ხიდის სიგრძე 58,2 მეტრია.', unit:null},
+    {name:'ხიმინჯები', text:'სამივე ბურჯზე ხიმინჯების მოწყობა: 32 ნაბურღ-ნატენი ხიმინჯი, დიამეტრი 1,2 მეტრი, სიგრძე 11 მეტრი. თორმეტ-თორმეტი სანაპირო ბურჯების ქვეშ, რვა შუალედურის ქვეშ.', unit:'ხიმინჯი'},
+    {name:'ბურჯები', text:'სამივე ბურჯის მოწყობა: როსტვერკები, სანაპირო ბურჯების ტანი 4,3 მეტრის სიმაღლის, შუალედური ბურჯი სამ მრგვალ დგარზე 12,5 მეტრიანი რიგელით.', unit:'ელემენტი'},
+    {name:'კოჭების მონტაჟი', text:'ორივე მალში რკინაბეტონის კოჭების მონტაჟი: 16 კოჭი 30-მეტრიან მალებზე, თითო მალში რვა.', unit:'კოჭი'},
+    {name:'ფილა და ჰიდროიზოლაცია', text:'ბურჯების შეუღლება ყრილთან, მალის ნაშენის მონოლითური რკინაბეტონის ფილა, ვაკისის შემასწორებელი შრე, ჰიდროიზოლაცია და დამცავი შრე.', unit:'მალი'},
+    {name:'ტროტუარები, მოაჯირები, საფარი', text:'მონოლითური რკინაბეტონის ტროტუარი, მოაჯირები, ზღუდარი, ასფალტბეტონის საფარი ტროტუარსა და სავალ ნაწილზე, მისასვლელზე რკინაბეტონის კედელი.', unit:null},
+    {name:'მისასვლელები, მონიშვნა, განათება', text:'ხიდთან მისასვლელებზე ტროტუარებისა და სავალი ნაწილის მოწყობა, ვერტიკალური და ჰორიზონტალური მონიშვნა, განათების მოწყობა.', unit:null}
+  ];
+  var INTRO = {step:'თეთრი დუქნის ქუჩა, საბურთალო, თბილისი', title:'ხიდი მდინარე დიღმურაზე', text:'ჩამოსქროლე. მშენებლობა რვა ეტაპად, პროექტის მიხედვით: ძველი ხიდის დემონტაჟიდან ახალი ხიდის განათებამდე.'};
+  var DONE = {step:'რვავე ეტაპი დასრულდა', title:'ხიდი მზად არის', text:'ორი მალი 30-30 მეტრი, სრული სიგრძე 60 მეტრი. დამკვეთი: ქალაქ თბილისის მუნიციპალიტეტის მერია. მშენებელი: ბესკო, 2026 წელი.'};
+  var N = STAGES.length, START = 0.05, END = 0.93;
+  var $ = function(id){ return document.getElementById(id); };
+  var elStep=$('step'), elTitle=$('title'), elText=$('text'), elCount=$('count'), elFill=$('fill'), elAuto=$('auto'), elRuler=$('ruler'), elDusk=$('dusk');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function maxScroll(){ return Math.max(1, document.documentElement.scrollHeight - window.innerHeight); }
+  function scrollP(){ return Math.min(1, Math.max(0, window.scrollY / maxScroll())); }
+
+  var items = STAGES.map(function(s, i){
+    var li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.textContent = (i+1) + '. ' + s.name;
+    b.addEventListener('click', function(){
+      stopAuto();
+      var p = START + (i + 0.98) / N * (END - START);
+      window.scrollTo({top: p * maxScroll(), behavior: reduce ? 'auto' : 'smooth'});
+    });
+    li.appendChild(b); elRuler.appendChild(li); return li;
+  });
+
+  var autoId = 0;
+  function stopAuto(){ if(autoId){ cancelAnimationFrame(autoId); autoId = 0; elAuto.textContent = 'ავტომატურად აშენება'; } }
+  elAuto.addEventListener('click', function(){
+    if(autoId){ stopAuto(); return; }
+    var from = scrollP() > 0.94 ? 0 : window.scrollY, to = maxScroll();
+    var dur = 40000 * (to - from) / to, t0 = performance.now();
+    elAuto.textContent = 'შეჩერება';
+    (function tick(now){
+      var k = Math.min(1, (now - t0) / dur);
+      window.scrollTo(0, from + (to - from) * k);
+      if(k < 1) autoId = requestAnimationFrame(tick); else stopAuto();
+    })(t0);
+  });
+  ['wheel','touchstart','keydown'].forEach(function(ev){
+    window.addEventListener(ev, function(e){ if(ev !== 'keydown' || e.target !== elAuto) stopAuto(); }, {passive:true});
+  });
+
+  // ---------- 3D ----------
+  if(!window.THREE){ $('fail').style.display = 'flex'; return; }
+  var canvas = $('scene'), renderer;
+  try { renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true, alpha:true}); }
+  catch(e){ $('fail').style.display = 'flex'; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(32, 1, 0.5, 900);
+  var hemi = new THREE.HemisphereLight(0xffffff, 0x8a9099, 0.95); scene.add(hemi);
+  var sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(40, 80, 60); scene.add(sun);
+
+  function lam(c){ return new THREE.MeshLambertMaterial({color:c}); }
+  var M = {
+    concrete: lam(0xC6CBCF), girder: lam(0xAEB6BC), pile: lam(0xA43D12), asphalt: lam(0x262A30), navy: lam(0x12243A),
+    mark: lam(0xF2F2EE), old: lam(0x9C978D), oldDark: lam(0x4A4D52), gravel: lam(0xB9AF9B), steel: lam(0x6C7783),
+    sign: lam(0xE0B400), membrane: lam(0x1B2F4A), guard: lam(0x8A9099),
+    ghost:  new THREE.LineBasicMaterial({color:0x12243A, transparent:true, opacity:0.42}),
+    ground: new THREE.MeshLambertMaterial({color:0x8E99A3, transparent:true, opacity:0.22, depthWrite:false, side:THREE.DoubleSide}),
+    water:  new THREE.MeshLambertMaterial({color:0x4F7189, transparent:true, opacity:0.5, depthWrite:false})
+  };
+
+  // terrain section: street level at 0, channel bed 6 m below
+  var prof = new THREE.Shape();
+  prof.moveTo(-85,0); prof.lineTo(-31,0); prof.lineTo(-29.4,-6); prof.lineTo(29.4,-6); prof.lineTo(31,0); prof.lineTo(85,0);
+  prof.lineTo(85,-21); prof.lineTo(-85,-21); prof.lineTo(-85,0);
+  var gGeo = new THREE.ExtrudeGeometry(prof, {depth:44, bevelEnabled:false}); gGeo.translate(0,0,-22);
+  var ground = new THREE.Mesh(gGeo, M.ground); ground.renderOrder = 2; scene.add(ground);
+  scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(gGeo, 20), new THREE.LineBasicMaterial({color:0x12243A, transparent:true, opacity:0.3})));
+  var water = new THREE.Mesh(new THREE.BoxGeometry(22, 0.05, 44), M.water); water.position.y = -5.7; water.renderOrder = 1; scene.add(water);
+
+  // parts: kind = drop | growY | growX (appear)  or  liftOut | sinkY | shrinkX (existing structure being removed)
+  var parts = [];
+  function add(geo, mat, x, y, z, stage, a, b, kind, opt){
+    opt = opt || {};
+    var out = kind === 'liftOut' || kind === 'sinkY' || kind === 'shrinkX';
+    var m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.visible = out; scene.add(m);
+    if(!out && !opt.temp){ var g = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), M.ghost); g.position.set(x,y,z); scene.add(g); }
+    var p = {m:m, x:x, y:y, z:z, s:stage, a:a, b:b, kind:kind, o:opt, e:0, out:out};
+    parts.push(p); return p;
+  }
+  var box = function(w,h,d){ return new THREE.BoxGeometry(w,h,d); };
+  var cyl = function(r,h,n){ return new THREE.CylinderGeometry(r,r,h,n||16); };
+
+  // ---- stage 1: preparation (temporary items, removed before the road opens)
+  [-62,-54,-46].forEach(function(x, i){ add(box(6,2.6,2.4), i===1?M.pile:M.navy, x, 1.3, -14, 0, 0.45+i*0.12, 0.7+i*0.12, 'drop', {H:12, temp:true, hideAt:7.5}); });
+  [-44, 44].forEach(function(x, i){
+    add(box(0.15,1.1,11), M.sign, x, 0.55, 0, 0, 0.15+i*0.1, 0.35+i*0.1, 'growY', {h:1.1, temp:true, hideAt:7.15});
+    add(box(0.12,2.6,0.12), M.steel, x+(i?4:-4), 1.3, 6.5, 0, 0+i*0.1, 0.15+i*0.1, 'growY', {h:2.6, temp:true, hideAt:7.5});
+    add(box(0.1,1.1,1.1), M.sign, x+(i?4:-4), 2.9, 6.5, 0, 0.12+i*0.1, 0.22+i*0.1, 'drop', {H:6, temp:true, hideAt:7.5});
+  });
+
+  // ---- stage 2: temporary platform, excavation shoring, demolition of the existing bridge
+  add(box(34,0.35,24), M.gravel, -6, -5.45, 3, 1, 0, 0.22, 'growX', {L:34, temp:true, hideAt:5.0});
+  var shGeo = cyl(0.3, 8, 10), sh = [];
+  for(var i=0;i<11;i++){ sh.push([29.6+i*0.72, -7.4]); }
+  for(i=0;i<14;i++){ sh.push([37.4, -7.2+i*1.108]); }
+  for(i=10;i>=0;i--){ sh.push([29.6+i*0.72, 7.4]); }
+  sh.forEach(function(q, k){ var a = 0.16 + k*0.008; add(shGeo, M.steel, q[0], -4, q[1], 1, a, a+0.08, 'drop', {H:14, temp:true}); });
+  // existing bridge: spans 12.05 + 23.1 + 23.05 = 58.2 m; width and member sizes approximate
+  var oldSup = [-29.1, -17.05, 6.05, 29.1], D0 = 0.5, DK = 0.5;
+  function dem(geo, mat, x, y, z, a, b, kind, opt){ return add(geo, mat, x, y, z, 1, D0+a*DK, D0+b*DK, kind, opt); }
+  [-4.3, 4.3].forEach(function(z){ dem(box(58.2,0.9,0.12), M.oldDark, 0, 0.65, z, 0, 0.15, 'shrinkX', {L:58.2}); });
+  dem(box(58.2,0.06,7), M.oldDark, 0, 0.03, 0, 0.1, 0.3, 'shrinkX', {L:58.2});
+  for(var k=0;k<3;k++){
+    var x0 = oldSup[k], x1 = oldSup[k+1], len = x1 - x0, cx = (x0 + x1) / 2, t0 = 0.28 + k*0.14;
+    dem(box(len-0.1,0.2,9), M.old, cx, -0.1, 0, t0, t0+0.16, 'liftOut', {H:16});
+    [-3.6,-1.8,0,1.8,3.6].forEach(function(z, j){ var a = t0 + 0.08 + j*0.015; dem(box(len-0.1,1.1,0.5), M.old, cx, -0.75, z, a, a+0.14, 'liftOut', {H:16}); });
+  }
+  [oldSup[1], oldSup[2]].forEach(function(x, i){ dem(box(0.9,4.7,8), M.old, x, -3.65, 0, 0.78+i*0.03, 0.92+i*0.03, 'sinkY', {h:4.7}); });
+  [oldSup[0]+0.6, oldSup[3]-0.6].forEach(function(x, i){ dem(box(1.2,4.7,9), M.old, x, -3.65, 0, 0.84+i*0.02, 0.98+i*0.02, 'sinkY', {h:4.7}); });
+
+  // ---- stage 3: piles, diameter 1.2 m, length 11 m; abutment No.1, pier No.2, abutment No.3
+  var SEAT = -1.9;
+  var pileGeo = cyl(0.6, 11, 20), colGeo = cyl(0.7, 3.5, 24), piles = [];
+  [-1, 1].forEach(function(sd){
+    [30, 32.8, 35.6].forEach(function(ax){ [-5.25,-1.75,1.75,5.25].forEach(function(z){ piles.push({x:sd*ax, z:z, top:SEAT-4.3-1.4, g:sd}); }); });
+  });
+  [-1.2, 1.2].forEach(function(x){ [-3.6,-1.2,1.2,3.6].forEach(function(z){ piles.push({x:x, z:z, top:SEAT-1.2-3.5-1.4, g:0}); }); });
+  piles.sort(function(p, q){ return p.g - q.g; });
+  piles.forEach(function(p, i){ var a = i * 0.026; add(pileGeo, M.pile, p.x, p.top - 5.5, p.z, 2, a, a + 0.17, 'drop', {H:30, count:true}); });
+
+  // ---- stage 4: abutments No.1 and No.3, pier No.2
+  [-1, 1].forEach(function(sd, k){
+    var bodyBot = SEAT - 4.3, d = k ? 0.1 : 0;
+    add(box(7.4,1.4,12.9), M.concrete, sd*32.8, bodyBot-0.7, 0, 3, 0+d, 0.2+d, 'growY', {h:1.4, count:true});          // rostverk 12.9 x 7.4 x 1.4
+    add(box(1.4,4.3,12.5), M.concrete, sd*30, bodyBot+2.15, 0, 3, 0.3+d, 0.55+d, 'growY', {h:4.3, count:true});          // body 12.5 x 1.4 x 4.3
+    [-6.1, 6.1].forEach(function(z){ add(box(5.6,6.2,0.3), M.concrete, sd*33.5, bodyBot+3.1, z, 3, 0.45+d, 0.72+d, 'growY', {h:6.2}); });
+    add(box(0.5,1.9,12.5), M.concrete, sd*30.95, SEAT+0.95, 0, 3, 0.72+d, 0.88+d, 'growY', {h:1.9});                     // back wall 12.5 x 0.5 x 1.9
+  });
+  add(box(4.2,1.4,9), M.concrete, 0, SEAT-1.2-3.5-0.7, 0, 3, 0.05, 0.25, 'growY', {h:1.4, count:true});                  // rostverk 9.0 x 4.2 x 1.4
+  [-3,0,3].forEach(function(z, i){ var a = 0.35 + i*0.07; add(colGeo, M.concrete, 0, SEAT-1.2-1.75, z, 3, a, a+0.25, 'growY', {h:3.5, count:true}); });
+  var crossbeam = add(box(1.7,1.2,12.5), M.concrete, 0, SEAT-0.6, 0, 3, 0.8, 1, 'drop', {H:10, count:true});                             // crossbeam, 12.5 m long
+
+  // ---- stage 5: T-girders, 8 per span at 1.5 m spacing, two 30 m spans
+  var tee = new THREE.Shape();
+  tee.moveTo(-0.7,0); tee.lineTo(0.7,0); tee.lineTo(0.7,-0.18); tee.lineTo(0.14,-0.34); tee.lineTo(0.14,-1.5);
+  tee.lineTo(-0.14,-1.5); tee.lineTo(-0.14,-0.34); tee.lineTo(-0.7,-0.18); tee.lineTo(-0.7,0);
+  var girderGeo = new THREE.ExtrudeGeometry(tee, {depth:29.9, bevelEnabled:false});
+  girderGeo.translate(0,0,-14.95); girderGeo.rotateY(Math.PI/2);
+  var gi = 0, loads = [];
+  [-15, 15].forEach(function(cx){ [-5.25,-3.75,-2.25,-0.75,0.75,2.25,3.75,5.25].forEach(function(z){
+    var a = gi * 0.052; gi++;
+    loads.push(add(girderGeo, M.girder, cx, -0.18, z, 4, a, a+0.2, 'drop', {H:18, count:true}));
+  });});
+
+  // ---- stage 6: approach slabs, deck slab, waterproofing, protective layer
+  [-1, 1].forEach(function(sd, i){ add(box(6,0.3,9.1), M.concrete, sd*34.2, -0.35, 0, 5, i*0.08, 0.16+i*0.08, 'growX', {L:6, dir:sd}); });
+  [-15.025, 15.025].forEach(function(cx, i){ add(box(30.05,0.18,12), M.concrete, cx, -0.09, 0, 5, 0.2+i*0.2, 0.42+i*0.2, 'growX', {L:30.05, count:true}); });
+  add(box(60.1,0.03,9.1), M.membrane, 0, 0.015, 0, 5, 0.64, 0.82, 'growX', {L:60.1});
+  add(box(60.1,0.04,9.1), M.concrete, 0, 0.05, 0, 5, 0.82, 1, 'growX', {L:60.1});
+
+  // ---- stage 7: sidewalks, railings, barrier, asphalt on the bridge, retaining wall on the approach
+  [-5.275, 5.275].forEach(function(z){
+    add(box(60.1,0.3,1.45), M.concrete, 0, 0.15, z, 6, 0, 0.22, 'growX', {L:60.1});
+    add(box(60.1,0.03,1.2), M.asphalt, 0, 0.315, z, 6, 0.62, 0.74, 'growX', {L:60.1});
+  });
+  [-4.62, 4.62].forEach(function(z){ add(box(60.1,0.45,0.1), M.guard, 0, 0.6, z, 6, 0.44, 0.58, 'growX', {L:60.1}); });
+  [-5.85, 5.85].forEach(function(z){
+    for(var i=0;i<25;i++){ var a = 0.22 + i*0.008; add(box(0.16,1.1,0.16), M.navy, -30+i*2.5, 0.85, z, 6, a, a+0.05, 'growY', {h:1.1}); }
+    add(box(60.16,0.14,0.18), M.navy, 0, 1.43, z, 6, 0.44, 0.56, 'growX', {L:60.16});
+  });
+  var deckAsphalt = add(box(60.1,0.07,9.1), M.asphalt, 0, 0.105, 0, 6, 0.74, 1, 'growX', {L:60.1});
+  add(box(47,4,0.4), M.concrete, -54.5, -1, 7.4, 6, 0.1, 0.5, 'growY', {h:4});
+
+  // ---- stage 8: approaches, marking, lighting
+  var apprAsphalt = [];
+  [[-56.5,-1,53],[51.5,1,43]].forEach(function(q){
+    [-5.275, 5.275].forEach(function(z){ add(box(q[2],0.3,1.45), M.concrete, q[0], 0.15, z, 7, 0, 0.28, 'growX', {L:q[2], dir:q[1]}); });
+    apprAsphalt.push(add(box(q[2],0.14,9.1), M.asphalt, q[0], 0.07, 0, 7, 0.22, 0.55, 'growX', {L:q[2], dir:q[1]}));
+  });
+  for(var d=0; d<26; d++){ var da = 0.55 + d*0.008; add(box(3,0.02,0.15), M.mark, -75+d*6, 0.15, 0, 7, da, da+0.04, 'growX', {L:3}); }
+  for(d=0; d<5; d++){ add(box(0.5,0.02,3.6), M.mark, 36+d*1.1, 0.15, 0, 7, 0.74+d*0.01, 0.8+d*0.01, 'growX', {L:0.5}); }
+  var poleGeo = cyl(0.1, 9, 8);
+  for(d=0; d<8; d++){
+    var px = -70 + d*20, pa = 0.76 + d*0.02;
+    add(poleGeo, M.steel, px, 4.5, 6.4, 7, pa, pa+0.08, 'growY', {h:9});
+    add(box(0.12,0.12,2.4), M.steel, px, 9, 5.2, 7, pa+0.08, pa+0.1, 'growY', {h:0.12});
+  }
+
+  // ---------- machinery and workers (time-lapse: positions jump in ticks, days pass as you scroll) ----------
+  var PAD = -5.275, TICKS = 36;
+  function rnd(a, b){ var v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }
+  function grp(){ var g = new THREE.Group(); g.visible = false; scene.add(g); return g; }
+  function bx(g, w, h, d, mat, x, y, z){ var m = new THREE.Mesh(box(w,h,d), mat); m.position.set(x,y,z); g.add(m); return m; }
+
+  // excavator
+  var exc = grp(); bx(exc, 4.2,0.8,3, M.oldDark, 0,0.4,0);
+  var excUp = new THREE.Group(); excUp.position.y = 0.8; exc.add(excUp);
+  bx(excUp, 3.4,1.5,2.6, M.sign, -0.4,0.75,0); bx(excUp, 1.3,1.4,1.1, M.navy, 0.8,1.6,-0.7);
+  bx(excUp, 5,0.45,0.45, M.sign, 2.9,2.4,0.4).rotation.z = 0.6;
+  bx(excUp, 3.6,0.35,0.35, M.sign, 5.6,2.3,0.4).rotation.z = -1.05;
+  bx(excUp, 0.9,0.9,1.1, M.oldDark, 6.5,0.6,0.4);
+  // drilling rig: the mast stands 3.4 m ahead of the tracks, over the pile being drilled
+  var rig = grp(); bx(rig, 5,0.9,3.6, M.oldDark, 0,0.45,0); bx(rig, 4,2,3, M.sign, -0.6,1.9,0); bx(rig, 1.2,1.6,1.1, M.navy, 1.2,2.1,-1);
+  bx(rig, 0.7,22,0.7, M.sign, 2.7,11.5,0); bx(rig, 0.3,17,0.3, M.steel, 3.4,10.5,0); bx(rig, 1.6,0.5,0.9, M.sign, 3.1,22.6,0);
+  // mobile crane with boom and hook line
+  var crane = grp(); bx(crane, 10.5,0.8,2.9, M.oldDark, 0,0.5,0); bx(crane, 11,1.2,2.8, M.sign, 0,1.5,0);
+  bx(crane, 3.2,1.7,2.6, M.sign, -1.2,2.95,0); bx(crane, 1.3,1.4,1.1, M.navy, 0.9,2.9,-0.8);
+  var boom = new THREE.Mesh(box(1,0.8,0.8), M.sign), line = new THREE.Mesh(box(0.1,1,0.1), M.oldDark);
+  boom.visible = line.visible = false; scene.add(boom); scene.add(line);
+  // dump truck, concrete mixer, paver, roller
+  var truck = grp(); bx(truck, 7,0.6,2.2, M.oldDark, 0,0.6,0); bx(truck, 2,2.1,2.4, M.mark, 2.6,1.9,0); bx(truck, 4.6,1.6,2.4, M.pile, -0.9,1.7,0);
+  var mixer = grp(); bx(mixer, 7,0.6,2.2, M.oldDark, 0,0.6,0); bx(mixer, 2,2.1,2.4, M.navy, 2.6,1.9,0);
+  var drum = new THREE.Mesh(cyl(1.15,3.8,14), M.mark); drum.rotation.z = Math.PI/2 - 0.2; drum.position.set(-0.9,2.2,0); mixer.add(drum);
+  var paver = grp(); bx(paver, 4,1.5,3, M.pile, 0,1,0); bx(paver, 0.9,0.5,9, M.oldDark, -2.3,0.35,0); bx(paver, 1.2,1.2,1.4, M.navy, 0.6,2.3,0);
+  var roller = grp(); bx(roller, 3,1.5,1.9, M.sign, 0,1.3,0);
+  [-1.6, 1.6].forEach(function(x){ var r = new THREE.Mesh(cyl(0.7,2,14), M.oldDark); r.rotation.x = Math.PI/2; r.position.set(x,0.7,0); roller.add(r); });
+
+  // workers in orange vests and white helmets
+  var vest = lam(0xFF6A00), bodyGeo = cyl(0.3,1.2,8), headGeo = new THREE.SphereGeometry(0.24, 10, 8), crewList = [];
+  for(var w=0; w<18; w++){
+    var wg = grp(), bm = new THREE.Mesh(bodyGeo, w % 6 === 5 ? M.sign : vest), hm = new THREE.Mesh(headGeo, M.mark);
+    bm.position.y = 0.6; hm.position.y = 1.42; wg.add(bm); wg.add(hm); wg.scale.set(1.25,1.25,1.25); crewList.push(wg);
+  }
+  // work zones per stage: [x, y, z, spread across, spread along]
+  var ZONES = [
+    [[-44,0,0,4,3],[-54,0,-10,2,6],[44,0,0,4,3],[-36,0,-8,3,3]],
+    [[-10,PAD,11,3,8],[6,PAD,11,3,8],[40,0,10,2,3],[-37,0,0,4,3]],
+    null,
+    [[0,PAD,8,2,4],[0,PAD,-7,1.5,4],[-35,0,9,1.5,4],[35,0,9,1.5,4]],
+    [[-33.5,0,0,5,2],[33.5,0,0,5,2],[-4,PAD,12,2,5],[2,PAD,8,2,3]],
+    [[-20,0.08,0,5,7],[-7,0.08,0,5,7],[7,0.08,0,5,7],[20,0.08,0,5,7]],
+    [[-15,0.31,5.3,0.4,13],[15,0.31,-5.3,0.4,13],[0,0.16,0,3,10],[-45,0,5.3,0.5,6]],
+    [[-55,0.31,5.3,0.4,18],[52,0.31,-5.3,0.4,14],[38,0.16,0,3,3],[-45,0.16,0,3,8]]
+  ];
+
+  function place(g, x, y, z, ry){ g.visible = true; g.position.set(x,y,z); g.rotation.y = ry || 0; }
+  var vA = new THREE.Vector3(), vB = new THREE.Vector3(), vX = new THREE.Vector3(1,0,0);
+  function stick(mesh, a, b, alongY){
+    var len = a.distanceTo(b); mesh.visible = true;
+    mesh.position.copy(a).add(b).multiplyScalar(0.5);
+    if(alongY){ mesh.scale.y = Math.max(len, 0.01); }
+    else { mesh.scale.x = len; mesh.quaternion.setFromUnitVectors(vX, vB.copy(b).sub(a).normalize()); }
+  }
+
+  function site(sf){
+    var st = Math.min(N - 1, Math.floor(sf)), lo = sf - st, tick = Math.floor(sf * TICKS), live = sf > 0 && sf < N, i;
+    [exc, rig, crane, truck, mixer, paver, roller].forEach(function(g){ g.visible = false; });
+    boom.visible = line.visible = false;
+    var rigAt = null;
+    if(live){
+      // excavator
+      var sw = (rnd(tick, 3) - 0.5) * 1.3;
+      if(sf > 0.08 && sf < 1){ place(exc, -39 + rnd(tick,5)*5, 0, -9 + rnd(tick,6)*3); excUp.rotation.y = sw * 2; }
+      else if(st === 1 && lo < 0.5){ place(exc, -20 + lo*2*26, PAD, 9); excUp.rotation.y = Math.PI/2 + sw; }
+      else if(st === 1){ place(exc, -26 + (lo-0.5)*2*52, PAD, 10.5); excUp.rotation.y = Math.PI/2 + sw * 0.6; }
+      else if(st === 3 && lo < 0.5){ place(exc, 8 + rnd(tick,5)*3, PAD, 9); excUp.rotation.y = Math.PI/2 + sw; }
+      else if(st === 5 && lo < 0.3){ place(exc, lo < 0.15 ? -38 : 38, 0, 9.5); excUp.rotation.y = -Math.PI/2 + sw; }
+      // drilling rig
+      if(st === 1 && lo >= 0.16 && lo < 0.46){ var q = sh[Math.min(35, Math.floor((lo - 0.16) / 0.008))]; rigAt = [q[0] - 3.4, 0, q[1]]; }
+      else if(st === 2){ var pl = piles[Math.min(31, Math.floor(lo / 0.026))]; rigAt = [pl.x - 3.4, pl.top, pl.z]; }
+      if(rigAt) place(rig, rigAt[0], rigAt[1], rigAt[2]);
+      // crane: on the temporary platform beside the bridge, lifting the crossbeam and then the girders
+      if(sf >= 3.72 && sf < 5){
+        place(crane, 0, PAD, 12);
+        var load = null;
+        if(crossbeam.e > 0 && crossbeam.e < 1) load = crossbeam;
+        for(i=0;i<loads.length;i++){ if(loads[i].e > 0 && loads[i].e < 1) load = loads[i]; }
+        vA.set(-1.2, PAD + 3.6, 12);
+        var tip = new THREE.Vector3(), hook = new THREE.Vector3();
+        if(load){ tip.set(load.m.position.x * 0.55, 24, load.m.position.z); hook.set(tip.x, load.m.position.y, tip.z); }
+        else { tip.set(6 + rnd(tick,2)*6, 20, 4); hook.set(tip.x, 14, tip.z); }
+        stick(boom, vA, tip, false); stick(line, hook, tip, true);
+      }
+      // dump truck on the approach road
+      if((sf > 0.3 && sf < 2) || st === 3 || (st === 5 && lo < 0.35) || (sf > 6.7 && sf < 7.6)){
+        var f = sf * 5 - Math.floor(sf * 5);
+        place(truck, -82 + f * 44, 0, -2.6);
+      }
+      // concrete mixer at the pour
+      if(st === 3) place(mixer, tick % 2 ? -39 : 39, 0, 2.6, tick % 2 ? 0 : Math.PI);
+      else if(st === 5 && lo > 0.18 && lo < 0.66) place(mixer, -37, 0, 2.6);
+      else if(st === 6 && lo < 0.24) place(mixer, 37, 0, -2.6, Math.PI);
+      // paver and roller follow the asphalt front
+      if(deckAsphalt.e > 0 && deckAsphalt.e < 1){
+        var fx = -30.05 + ease(deckAsphalt.e) * 60.1;
+        place(paver, fx + 2.6, 0.07, 0); place(roller, Math.max(-29, fx - 7 - rnd(tick,4)*5), 0.14, (rnd(tick,8)-0.5)*5);
+      } else if(apprAsphalt[0].e > 0 && apprAsphalt[0].e < 1){
+        var ea = ease(apprAsphalt[0].e);
+        place(paver, -30 - ea * 53 - 2.6, 0, 0, Math.PI); place(roller, 30 + ea * 43 - 3, 0.14, (rnd(tick,8)-0.5)*5);
+      }
+    }
+    // workers
+    for(i=0;i<crewList.length;i++){
+      var g = crewList[i];
+      if(!live){ g.visible = false; continue; }
+      var t = Math.floor(sf * TICKS + i * 0.37), z = ZONES[st], zone;
+      if(z) zone = z[i % z.length];
+      else zone = rigAt ? [rigAt[0] + 3.4, rigAt[1], rigAt[2], 3, 3] : [0, PAD, 9, 3, 6];
+      place(g, zone[0] + (rnd(i*3+1, t) - 0.5) * 2 * zone[4], zone[1], zone[2] + (rnd(i*3+2, t) - 0.5) * 2 * zone[3]);
+    }
+    // days pass: two day-night cycles per stage, dimmed light and a dusk tint
+    var day = 1;
+    if(live && !reduce){ day = clamp(0.62 + 1.25 * Math.cos(sf * 2 * 2 * Math.PI)); }
+    hemi.intensity = 0.62 + 0.33 * day; sun.intensity = 0.55 * day;
+    var sa = sf * 2 * 2 * Math.PI; sun.position.set(Math.sin(sa) * 80, 30 + 50 * day, 60);
+    elDusk.style.opacity = (0.2 * (1 - day)).toFixed(3);
+  }
+
+  function ease(t){ return 1 - Math.pow(1 - t, 3); }
+  function clamp(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  function build(sf){
+    for(var i=0;i<parts.length;i++){
+      var p = parts[i], t = clamp((sf - p.s - p.a) / (p.b - p.a)), e = ease(t), m = p.m, o = p.o;
+      p.e = t;
+      if(o.hideAt && sf >= o.hideAt){ m.visible = false; continue; }
+      if(p.out){
+        m.visible = t < 1;
+        if(!m.visible) continue;
+        if(p.kind === 'liftOut'){ m.position.y = p.y + t * t * o.H; }
+        else if(p.kind === 'sinkY'){ var ky = Math.max(1 - e, 0.001); m.scale.y = ky; m.position.y = p.y - o.h * (1 - ky) / 2; }
+        else { var kx = Math.max(1 - e, 0.001); m.scale.x = kx; m.position.x = p.x + o.L * (1 - kx) / 2; }
+        continue;
+      }
+      m.visible = t > 0;
+      if(!m.visible) continue;
+      if(p.kind === 'drop'){ m.position.y = p.y + (1 - e) * o.H; }
+      else if(p.kind === 'growY'){ var sy = Math.max(e, 0.001); m.scale.y = sy; m.position.y = p.y - o.h * (1 - sy) / 2; }
+      else { var sx = Math.max(e, 0.001); m.scale.x = sx; m.position.x = p.x - (o.dir || 1) * o.L * (1 - sx) / 2; }
+    }
+  }
+
+  var W = 0, H = 0;
+  function resize(){
+    var r = canvas.getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+  }
+  function setCamera(p){
+    var asp = W / H, narrow = asp < 1.25;
+    var ang = (38 - 64 * p) * Math.PI / 180;
+    var rad = (150 - 34 * p) * (narrow ? Math.min(2.3, 1.25 / asp) : 1);
+    var hgt = 42 - 22 * p;
+    camera.position.set(Math.sin(ang) * rad, hgt, Math.cos(ang) * rad);
+    camera.lookAt(narrow ? 0 : -6, narrow ? -22 : -27, 0);
+  }
+
+  var lastKey = '';
+  function hud(p, sf){
+    var idx = Math.min(N - 1, Math.floor(sf)), intro = p < START - 0.008, done = p > END + 0.008;
+    var key = intro ? 'i' : done ? 'd' : 's' + idx;
+    if(key !== lastKey){
+      lastKey = key;
+      var c = intro ? INTRO : done ? DONE : {step:'ეტაპი ' + (idx+1) + ' / ' + N, title:STAGES[idx].name, text:STAGES[idx].text};
+      elStep.textContent = c.step; elTitle.textContent = c.title; elText.textContent = c.text;
+      items.forEach(function(li, i){ li.className = intro ? '' : (done || i < idx) ? 'done' : i === idx ? 'now' : ''; });
+    }
+    var txt = '', frac = 0;
+    if(intro){ txt = '0 / ' + N + ' ეტაპი'; }
+    else if(done){ txt = N + ' / ' + N + ' ეტაპი'; frac = 1; }
+    else if(STAGES[idx].unit){
+      var n = 0, tot = 0;
+      for(var i=0;i<parts.length;i++){ var q = parts[i]; if(q.s === idx && q.o.count){ tot++; if(q.e >= 1) n++; } }
+      txt = n + ' / ' + tot + ' ' + STAGES[idx].unit; frac = n / tot;
+    } else { frac = clamp(sf - idx); txt = 'ეტაპის ' + Math.round(frac * 100) + '%'; }
+    elCount.textContent = txt; elFill.style.width = (frac * 100) + '%';
+  }
+
+  var cur = -1;
+  function frame(){
+    var target = scrollP();
+    var next = (cur < 0 || reduce) ? target : cur + (target - cur) * 0.14;
+    if(Math.abs(next - target) < 0.0004) next = target;
+    if(next !== cur){
+      cur = next;
+      var sf = clamp((cur - START) / (END - START)) * N;
+      build(sf); site(sf); setCamera(cur); hud(cur, sf);
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', function(){ resize(); cur = -1; });
+  resize(); frame();
+})();
+</script>
+</body>
+</html>
