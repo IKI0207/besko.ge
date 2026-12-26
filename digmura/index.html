@@ -28,7 +28,8 @@ button{font:inherit;color:inherit}
 <style>
 .track{height:960vh;position:relative}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+#scene.drag{cursor:grabbing}
 .top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 24px}
 .brand{font-family:var(--display);font-stretch:70%;font-weight:800;font-size:28px;line-height:1;color:var(--navy);letter-spacing:.02em}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
@@ -68,13 +69,13 @@ button{font:inherit;color:inherit}
 
     <header class="top">
       <a class="brand" href="../"><img src="../mark.svg" alt=""><span>BESKO</span></a>
-      <div class="note">მოდელი გამარტივებულია, ძირითადი ზომები პროექტიდანაა.</div>
+      <div class="note">მოდელი გამარტივებულია, ძირითადი ზომები პროექტიდანაა. გადაათრიე მოდელი, რომ სხვა კუთხიდან ნახო.</div>
     </header>
 
     <section class="panel" aria-live="polite">
       <p class="step" id="step">თეთრი დუქნის ქუჩა, საბურთალო, თბილისი</p>
       <h1 id="title">ხიდი მდინარე დიღმურაზე</h1>
-      <p class="text" id="text">ჩამოსქროლე. მშენებლობა რვა ეტაპად, პროექტის მიხედვით: ძველი ხიდის დემონტაჟიდან ახალი ხიდის განათებამდე.</p>
+      <p class="text" id="text">ჩამოსქროლე. ეს ძველი ხიდია. ჯერ მისი დემონტაჟი, მერე ახლის მშენებლობა, რვა ეტაპად, პროექტის მიხედვით.</p>
       <div class="count"><span class="bar" aria-hidden="true"><i id="fill"></i></span><span id="count"></span></div>
       <button class="auto" id="auto" type="button">ავტომატურად აშენება</button>
     </section>
@@ -98,7 +99,7 @@ button{font:inherit;color:inherit}
     {name:'ტროტუარები, მოაჯირები, საფარი', text:'მონოლითური რკინაბეტონის ტროტუარი, მოაჯირები, ზღუდარი, ასფალტბეტონის საფარი ტროტუარსა და სავალ ნაწილზე, მისასვლელზე რკინაბეტონის კედელი.', unit:null},
     {name:'მისასვლელები, მონიშვნა, განათება', text:'ხიდთან მისასვლელებზე ტროტუარებისა და სავალი ნაწილის მოწყობა, ვერტიკალური და ჰორიზონტალური მონიშვნა, განათების მოწყობა.', unit:null}
   ];
-  var INTRO = {step:'თეთრი დუქნის ქუჩა, საბურთალო, თბილისი', title:'ხიდი მდინარე დიღმურაზე', text:'ჩამოსქროლე. მშენებლობა რვა ეტაპად, პროექტის მიხედვით: ძველი ხიდის დემონტაჟიდან ახალი ხიდის განათებამდე.'};
+  var INTRO = {step:'თეთრი დუქნის ქუჩა, საბურთალო, თბილისი', title:'ხიდი მდინარე დიღმურაზე', text:'ჩამოსქროლე. ეს ძველი ხიდია. ჯერ მისი დემონტაჟი, მერე ახლის მშენებლობა, რვა ეტაპად, პროექტის მიხედვით.'};
   var DONE = {step:'რვავე ეტაპი დასრულდა', title:'ხიდი მზად არის', text:'ორი მალი 30-30 მეტრი, სრული სიგრძე 60 მეტრი. დამკვეთი: ქალაქ თბილისის მუნიციპალიტეტის მერია. მშენებელი: ბესკო, 2026 წელი.'};
   var N = STAGES.length, START = 0.05, END = 0.93;
   var $ = function(id){ return document.getElementById(id); };
@@ -388,6 +389,8 @@ button{font:inherit;color:inherit}
       else zone = rigAt ? [rigAt[0] + 3.4, rigAt[1], rigAt[2], 3, 3] : [0, PAD, 9, 3, 6];
       place(g, zone[0] + (rnd(i*3+1, t) - 0.5) * 2 * zone[4], zone[1], zone[2] + (rnd(i*3+2, t) - 0.5) * 2 * zone[3]);
     }
+    // the outline of the new bridge appears only once the old bridge is gone
+    var go = clamp((sf - 1.93) / 0.12); M.ghost.opacity = 0.42 * go; M.ghost.visible = go > 0;
     // days pass: two day-night cycles per stage, dimmed light and a dusk tint
     var day = 1;
     if(live && !reduce){ day = clamp(0.62 + 1.25 * Math.cos(sf * 2 * 2 * Math.PI)); }
@@ -420,7 +423,17 @@ button{font:inherit;color:inherit}
     }
   }
 
-  var W = 0, H = 0;
+  var W = 0, H = 0, userAng = 0, userH = 0, dirty = false, dragId = null, dragX = 0, dragY = 0;
+  // drag to look from another angle: sideways turns the camera, up and down (mouse) raises or lowers it; double-click resets
+  canvas.addEventListener('pointerdown', function(e){ dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; canvas.classList.add('drag'); try{ canvas.setPointerCapture(e.pointerId); }catch(err){} });
+  canvas.addEventListener('pointermove', function(e){
+    if(e.pointerId !== dragId) return;
+    userAng -= (e.clientX - dragX) * 0.006;
+    if(e.pointerType === 'mouse') userH += (e.clientY - dragY) * 0.3;
+    dragX = e.clientX; dragY = e.clientY; dirty = true;
+  });
+  ['pointerup','pointercancel'].forEach(function(ev){ canvas.addEventListener(ev, function(e){ if(e.pointerId === dragId){ dragId = null; canvas.classList.remove('drag'); } }); });
+  canvas.addEventListener('dblclick', function(){ userAng = 0; userH = 0; dirty = true; });
   function resize(){
     var r = canvas.getBoundingClientRect();
     W = Math.max(1, r.width); H = Math.max(1, r.height);
@@ -428,9 +441,9 @@ button{font:inherit;color:inherit}
   }
   function setCamera(p){
     var asp = W / H, narrow = asp < 1.25;
-    var ang = (38 - 64 * p) * Math.PI / 180;
+    var ang = (38 - 64 * p) * Math.PI / 180 + userAng;
     var rad = (150 - 34 * p) * (narrow ? Math.min(2.3, 1.25 / asp) : 1);
-    var hgt = 42 - 22 * p;
+    var hgt = Math.min(130, Math.max(3, 42 - 22 * p + userH));
     camera.position.set(Math.sin(ang) * rad, hgt, Math.cos(ang) * rad);
     camera.lookAt(narrow ? 0 : -6, narrow ? -22 : -27, 0);
   }
@@ -461,8 +474,8 @@ button{font:inherit;color:inherit}
     var target = scrollP();
     var next = (cur < 0 || reduce) ? target : cur + (target - cur) * 0.14;
     if(Math.abs(next - target) < 0.0004) next = target;
-    if(next !== cur){
-      cur = next;
+    if(next !== cur || dirty){
+      cur = next; dirty = false;
       var sf = clamp((cur - START) / (END - START)) * N;
       build(sf); site(sf); setCamera(cur); hud(cur, sf);
       renderer.render(scene, camera);
